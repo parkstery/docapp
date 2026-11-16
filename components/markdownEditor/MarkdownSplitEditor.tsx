@@ -1,13 +1,15 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Code2, Columns2, Eye, Moon, Search, Sun, WrapText } from 'lucide-react';
+import { Code2, Columns2, FileText, Moon, Search, Sun, WrapText } from 'lucide-react';
 import { MarkdownPreview } from '../MarkdownPreview';
 import { PlanningContentEditor } from '../PlanningContentEditor';
 import type { CodeMirrorMarkdownHandle } from './CodeMirrorMarkdown';
 
-/** CodeMirror는 이 편집기를 처음 열 때만 불러온다. */
+/** 편집기는 처음 열 때만 불러온다. */
 const CodeMirrorMarkdown = lazy(() => import('./CodeMirrorMarkdown'));
+const WysiwygMarkdown = lazy(() => import('./WysiwygMarkdown'));
 
-type ViewMode = 'edit' | 'split' | 'preview';
+/** doc: 문서(WYSIWYG) 편집, edit: 원문(마크다운), split: 원문 + 미리보기 */
+type ViewMode = 'doc' | 'edit' | 'split';
 
 interface EditorPrefs {
   mode: ViewMode;
@@ -15,16 +17,19 @@ interface EditorPrefs {
   dark: boolean;
 }
 
-const PREFS_KEY = 'docapp.markdownEditor.prefs';
-const DEFAULT_PREFS: EditorPrefs = { mode: 'split', wrap: true, dark: true };
+// v2: 문서 편집이 생기면서 기본 보기를 '문서'로 바꿨다(이전 키의 줄바꿈·색상 설정은 이어받는다).
+const PREFS_KEY = 'docapp.markdownEditor.prefs.v2';
+const OLD_PREFS_KEY = 'docapp.markdownEditor.prefs';
+const DEFAULT_PREFS: EditorPrefs = { mode: 'doc', wrap: true, dark: true };
 
 function loadPrefs(): EditorPrefs {
   try {
-    const raw = window.localStorage.getItem(PREFS_KEY);
+    const raw = window.localStorage.getItem(PREFS_KEY) ?? window.localStorage.getItem(OLD_PREFS_KEY);
     if (!raw) return DEFAULT_PREFS;
-    const p = JSON.parse(raw) as Partial<EditorPrefs>;
+    const p = JSON.parse(raw) as Partial<EditorPrefs> & { mode?: string };
+    const isCurrent = window.localStorage.getItem(PREFS_KEY) !== null;
     return {
-      mode: p.mode === 'edit' || p.mode === 'preview' || p.mode === 'split' ? p.mode : DEFAULT_PREFS.mode,
+      mode: isCurrent && (p.mode === 'doc' || p.mode === 'edit' || p.mode === 'split') ? p.mode : DEFAULT_PREFS.mode,
       wrap: typeof p.wrap === 'boolean' ? p.wrap : DEFAULT_PREFS.wrap,
       dark: typeof p.dark === 'boolean' ? p.dark : DEFAULT_PREFS.dark,
     };
@@ -45,13 +50,13 @@ export interface MarkdownSplitEditorProps {
 
 const PANE_HEIGHT = 'h-[clamp(360px,65vh,880px)]';
 
-const MODES: { id: ViewMode; label: string; icon: React.ReactNode }[] = [
-  { id: 'edit', label: '편집', icon: <Code2 size={14} /> },
-  { id: 'split', label: '분할', icon: <Columns2 size={14} /> },
-  { id: 'preview', label: '미리보기', icon: <Eye size={14} /> },
+const MODES: { id: ViewMode; label: string; title: string; icon: React.ReactNode }[] = [
+  { id: 'doc', label: '문서', title: '보이는 그대로 편집 (표 칸을 눌러 바로 수정)', icon: <FileText size={14} /> },
+  { id: 'edit', label: '원문', title: '마크다운 원문 편집', icon: <Code2 size={14} /> },
+  { id: 'split', label: '분할', title: '원문 편집 + 미리보기', icon: <Columns2 size={14} /> },
 ];
 
-/** 기획서·보고서 본문: CodeMirror 마크다운 편집기 + 미리보기(편집/분할/미리보기 전환). */
+/** 기획서·보고서 본문: 문서(WYSIWYG) 편집 / 원문(CodeMirror) / 원문 + 미리보기. 저장 형식은 마크다운. */
 export const MarkdownSplitEditor: React.FC<MarkdownSplitEditorProps> = ({
   value,
   onChange,
@@ -72,8 +77,9 @@ export const MarkdownSplitEditor: React.FC<MarkdownSplitEditorProps> = ({
   }, [prefs]);
 
   const update = (patch: Partial<EditorPrefs>) => setPrefs((p) => ({ ...p, ...patch }));
-  const showEditor = prefs.mode !== 'preview';
-  const showPreview = prefs.mode !== 'edit';
+  const isDoc = prefs.mode === 'doc';
+  const showEditor = prefs.mode === 'edit' || prefs.mode === 'split';
+  const showPreview = prefs.mode === 'split';
 
   const toolBtn = 'inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs border transition-colors';
   const toolIdle = 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50';
@@ -88,6 +94,7 @@ export const MarkdownSplitEditor: React.FC<MarkdownSplitEditorProps> = ({
               key={m.id}
               type="button"
               aria-pressed={prefs.mode === m.id}
+              title={m.title}
               onClick={() => update({ mode: m.id })}
               className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs border-r last:border-r-0 border-slate-200 ${
                 prefs.mode === m.id ? 'bg-slate-800 text-white' : 'text-slate-600 hover:bg-slate-50'
@@ -98,6 +105,8 @@ export const MarkdownSplitEditor: React.FC<MarkdownSplitEditorProps> = ({
             </button>
           ))}
         </div>
+        {showEditor && (
+        <>
         <button
           type="button"
           aria-pressed={prefs.wrap}
@@ -129,6 +138,8 @@ export const MarkdownSplitEditor: React.FC<MarkdownSplitEditorProps> = ({
           <Search size={14} />
           찾기
         </button>
+        </>
+        )}
         <div className="ml-auto flex items-center gap-3 text-xs">
           {notice && (
             <span role="status" className="text-green-700 font-medium">
@@ -143,6 +154,21 @@ export const MarkdownSplitEditor: React.FC<MarkdownSplitEditorProps> = ({
         </div>
       </div>
 
+      {isDoc && (
+        <div className={`${PANE_HEIGHT} min-w-0 border border-slate-200 rounded-xl bg-white overflow-hidden focus-within:ring-2 ring-indigo-500`}>
+          <Suspense fallback={<div className="p-4 text-sm text-slate-400">문서 편집기를 불러오는 중…</div>}>
+            <WysiwygMarkdown
+              value={value}
+              onChange={onChange}
+              placeholder={placeholder}
+              onStructuredPaste={onStructuredPaste}
+              ariaLabel={ariaLabel}
+            />
+          </Suspense>
+        </div>
+      )}
+
+      {!isDoc && (
       <div className={`grid gap-4 grid-cols-1 ${prefs.mode === 'split' ? 'xl:grid-cols-2' : ''}`}>
         {showEditor && (
           <div
@@ -182,6 +208,7 @@ export const MarkdownSplitEditor: React.FC<MarkdownSplitEditorProps> = ({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 };

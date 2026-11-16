@@ -1,0 +1,54 @@
+/* 기획서·보고서 문서(WYSIWYG) 편집기: 미리보기(.markdown-docapp) 모양 위에 편집용 표시만 더한다 */
+.doc-editor-content {
+  outline: none;
+  min-height: 100%;
+}
+
+.doc-editor-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.doc-editor-content .tableWrapper {
+  overflow-x: auto;
+  margin: 0.75em 0;
+}
+
+.doc-editor-content table {
+  border-collapse: collapse;
+  table-layout: auto;
+  margin: 0.75em 0;
+}
+
+.doc-editor-content td,
+.doc-editor-content th {
+  position: relative;
+  min-width: 3em;
+  vertical-align: top;
+}
+
+.doc-editor-content td > p,
+.doc-editor-content th > p {
+  margin: 0;
+}
+
+/* 여러 칸 선택 */
+.doc-editor-content .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(99, 102, 241, 0.15);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.doc-editor-content a {
+  cursor: text;
+}
+
+.doc-editor-content .ProseMirror-gapcursor:after {
+  border-top-color: #4f46e5;
+}

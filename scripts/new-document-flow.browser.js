@@ -134,14 +134,15 @@ export const AuthProvider = ({ children }) => {
     const scope = () => page.locator('[data-edit-scope]');
     const saveBtn = () => page.locator('[data-edit-scope] [data-edit-save]');
     const titleInput = () => page.locator('[data-edit-scope] input:not([type="file"])').first();
-    // 기획서·보고서 본문은 CodeMirror 편집기(처음 열 때 지연 로드)
+    await page.evaluate("try { localStorage.removeItem('docapp.markdownEditor.prefs.v2'); } catch (e) {}");
+    // 기획서·보고서 본문은 문서(WYSIWYG) 편집기가 기본 (처음 열 때 지연 로드)
     const fillCodeMirror = async (text) => {
-      await until(async () => ((await scope().locator('.cm-content').count()) === 1 ? true : null), 10000, 'codemirror loaded');
-      await scope().locator('.cm-content').click();
+      await until(async () => ((await scope().locator('.ProseMirror').count()) === 1 ? true : null), 10000, 'doc editor loaded');
+      await scope().locator('.ProseMirror').click();
       await page.keyboard.press('Control+a');
       await page.keyboard.insertText(text);
     };
-    const codeMirrorText = () => page.evaluate("Array.from(document.querySelectorAll('[data-edit-scope] .cm-line')).map((l) => l.textContent).join('\\n')");
+    const codeMirrorText = () => scope().locator('.ProseMirror').innerText();
     const overlayCount = () => page.locator('div.fixed.inset-0').count();
     const storeSize = (col) => page.evaluate('(window.__DOCAPP_FIXTURE__.size(' + JSON.stringify(col) + '))');
     const writesFor = (col, id) => page.evaluate("(window.__DOCAPP_FIXTURE__.writesFor(" + JSON.stringify(col) + (id ? "," + JSON.stringify(id) : "") + "))");
@@ -482,8 +483,8 @@ export const AuthProvider = ({ children }) => {
       await page.evaluate("new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(res, 150))))");
     };
     const assertScrollLayout = async (label, k) => {
-      // 기획서·보고서는 긴 본문이 CodeMirror 편집기 안에서 스크롤된다
-      const body = k && k.editor === 'textarea' ? scope().locator('.cm-scroller').first() : page.locator('[data-body-scroll]').first();
+      // 기획서·보고서는 긴 본문이 문서 편집기 안에서 스크롤된다
+      const body = k && k.editor === 'textarea' ? scope().locator('[data-doc-scroll]').first() : page.locator('[data-body-scroll]').first();
       const title = page.locator('[data-fixed-title] input:not([type="file"])').first();
       await until(async () => {
         const h = await body.evaluate((el) => el.scrollHeight - el.clientHeight).catch(() => 0);
