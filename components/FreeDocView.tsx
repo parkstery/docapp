@@ -139,7 +139,7 @@ const RichFreeEditor: React.FC<RichFreeEditorProps> = ({
     () => ({
       attributes: {
         class:
-          'tiptap focus:outline-none min-h-[420px] px-4 py-3 text-sm text-slate-800 prose prose-sm max-w-none [&_p]:my-2 [&_ul]:my-2 [&_ol]:my-2 [&_li]:my-0.5 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:mt-4 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-3',
+          'tiptap focus:outline-none min-h-[476px] px-4 py-3 text-sm text-slate-800 prose prose-sm max-w-none [&_p]:my-2 [&_ul]:my-2 [&_ol]:my-2 [&_li]:my-0.5 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:mt-4 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-3',
       },
       handleDrop(_view: unknown, event: DragEvent, _slice: unknown, moved: boolean) {
         if (moved) return false;
@@ -208,7 +208,7 @@ const RichFreeEditor: React.FC<RichFreeEditorProps> = ({
 
   if (!editor) {
     return (
-      <div className="flex items-center justify-center min-h-[420px] border rounded-lg bg-slate-50 text-slate-500 text-sm gap-2">
+      <div className="flex items-center justify-center min-h-[476px] border rounded-lg bg-slate-50 text-slate-500 text-sm gap-2">
         <Loader2 className="animate-spin" size={18} /> 에디터 로딩…
       </div>
     );
@@ -646,14 +646,17 @@ export const FreeDocView: React.FC<ViewProps> = ({ appId }) => {
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col min-h-0">
           <div data-fixed-title className="shrink-0 px-4 sm:px-8 pt-4 sm:pt-5 pb-4 border-b border-slate-200">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">제목</label>
-              <input
-                ref={titleSuggest.inputRef}
-                className="w-full border rounded-lg p-3 text-lg font-semibold focus:ring-2 ring-violet-500 outline-none"
-                placeholder="제목"
-                value={editForm.title || ''}
-                onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
-              />
+              <div className="flex items-center gap-3">
+                <label htmlFor={`task-title-${editForm.id}`} className="shrink-0 text-sm font-medium text-slate-700">제목</label>
+                <input
+                  id={`task-title-${editForm.id}`}
+                  ref={titleSuggest.inputRef}
+                  className="min-w-0 flex-1 border rounded-lg p-3 text-lg font-semibold focus:ring-2 ring-violet-500 outline-none"
+                  placeholder="제목"
+                  value={editForm.title || ''}
+                  onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                />
+              </div>
               <TitleSuggestionBar
                 open={titleSuggest.open}
                 disabled={saving || uploading || uploadingAttachment}
@@ -668,7 +671,6 @@ export const FreeDocView: React.FC<ViewProps> = ({ appId }) => {
           <div data-body-scroll className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-8 py-5">
             <div className="space-y-6 mt-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">본문 (WYSIWYG)</label>
                   <RichFreeEditor
                     key={editForm.id}
                     appId={appId}

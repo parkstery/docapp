@@ -1978,14 +1978,17 @@ export const PromptView: React.FC<ViewProps> = ({ appId }) => {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col min-h-0">
           <div data-fixed-title className="shrink-0 px-4 sm:px-8 pt-4 sm:pt-5 pb-4 border-b border-slate-200">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">제목</label>
-              <input
-                ref={titleSuggest.inputRef}
-                className="w-full border rounded-lg p-3 text-lg font-semibold focus:ring-2 ring-indigo-500 outline-none"
-                placeholder="제목을 입력하세요"
-                value={editForm.title || ''}
-                onChange={e => setEditForm({ ...editForm, title: e.target.value })}
-              />
+              <div className="flex items-center gap-3">
+                <label htmlFor={`barn-title-${editForm.id}`} className="shrink-0 text-sm font-medium text-slate-700">제목</label>
+                <input
+                  id={`barn-title-${editForm.id}`}
+                  ref={titleSuggest.inputRef}
+                  className="min-w-0 flex-1 border rounded-lg p-3 text-lg font-semibold focus:ring-2 ring-indigo-500 outline-none"
+                  placeholder="제목을 입력하세요"
+                  value={editForm.title || ''}
+                  onChange={e => setEditForm({ ...editForm, title: e.target.value })}
+                />
+              </div>
               <TitleSuggestionBar
                 open={titleSuggest.open}
                 disabled={uploading}
@@ -2009,7 +2012,7 @@ export const PromptView: React.FC<ViewProps> = ({ appId }) => {
                   initialHtml={editForm.prompt ?? ''}
                   onHtmlChange={setEditPromptHtml}
                   setUploading={setUploading}
-                  minHeightPx={336}
+                  minHeightPx={350}
                 />
               </div>
               <div>
@@ -2022,7 +2025,7 @@ export const PromptView: React.FC<ViewProps> = ({ appId }) => {
                   initialHtml={editForm.response ?? ''}
                   onHtmlChange={setEditResponseHtml}
                   setUploading={setUploading}
-                  minHeightPx={336}
+                  minHeightPx={350}
                 />
               </div>
               <div>
@@ -2712,14 +2715,17 @@ export const MemoView: React.FC<ViewProps> = ({ appId }) => {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col min-h-0">
           <div data-fixed-title className="shrink-0 px-4 sm:px-8 pt-4 sm:pt-5 pb-4 border-b border-slate-200">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">제목</label>
-              <input
-                ref={titleSuggest.inputRef}
-                className="w-full border rounded-lg p-3 text-lg font-semibold focus:ring-2 ring-indigo-500 outline-none"
-                placeholder="제목을 입력하세요"
-                value={editForm.title || ''}
-                onChange={e => setEditForm({ ...editForm, title: e.target.value })}
-              />
+              <div className="flex items-center gap-3">
+                <label htmlFor={`memo-title-${editForm.id}`} className="shrink-0 text-sm font-medium text-slate-700">제목</label>
+                <input
+                  id={`memo-title-${editForm.id}`}
+                  ref={titleSuggest.inputRef}
+                  className="min-w-0 flex-1 border rounded-lg p-3 text-lg font-semibold focus:ring-2 ring-indigo-500 outline-none"
+                  placeholder="제목을 입력하세요"
+                  value={editForm.title || ''}
+                  onChange={e => setEditForm({ ...editForm, title: e.target.value })}
+                />
+              </div>
               <TitleSuggestionBar
                 open={titleSuggest.open}
                 disabled={saving || uploading}
@@ -2734,7 +2740,6 @@ export const MemoView: React.FC<ViewProps> = ({ appId }) => {
           <div data-body-scroll className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-8 py-5">
             <div className="space-y-6">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">본문 (WYSIWYG)</label>
                 <RichHtmlEditor
                   key={editForm.id}
                   appId={appId}
@@ -2743,6 +2748,7 @@ export const MemoView: React.FC<ViewProps> = ({ appId }) => {
                   initialHtml={editForm.content || ''}
                   onHtmlChange={setBodyHtml}
                   setUploading={setUploading}
+                  minHeightPx={476}
                 />
               </div>
               <div>
@@ -3123,14 +3129,17 @@ export const NoteView: React.FC<ViewProps> = ({ appId }) => {
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col min-h-0">
           <div data-fixed-title className="shrink-0 px-4 sm:px-8 pt-4 sm:pt-5 pb-4 border-b border-slate-200">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">제목</label>
-              <input
-                ref={titleSuggest.inputRef}
-                className="w-full border rounded-lg p-3 text-lg font-semibold focus:ring-2 ring-indigo-500 outline-none"
-                placeholder="제목"
-                value={editForm.title || ''}
-                onChange={e => setEditForm({ ...editForm, title: e.target.value })}
-              />
+              <div className="flex items-center gap-3">
+                <label htmlFor={`note-title-${editForm.id}`} className="shrink-0 text-sm font-medium text-slate-700">제목</label>
+                <input
+                  id={`note-title-${editForm.id}`}
+                  ref={titleSuggest.inputRef}
+                  className="min-w-0 flex-1 border rounded-lg p-3 text-lg font-semibold focus:ring-2 ring-indigo-500 outline-none"
+                  placeholder="제목"
+                  value={editForm.title || ''}
+                  onChange={e => setEditForm({ ...editForm, title: e.target.value })}
+                />
+              </div>
               <TitleSuggestionBar
                 open={titleSuggest.open}
                 disabled={saving || uploading}
@@ -3154,6 +3163,7 @@ export const NoteView: React.FC<ViewProps> = ({ appId }) => {
                     initialHtml={editForm.content || ''}
                     onHtmlChange={setEditContentHtml}
                     setUploading={setUploading}
+                    minHeightPx={448}
                   />
                 </div>
               </div>
