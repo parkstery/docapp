@@ -31,7 +31,6 @@ import { storage } from '../services/storage';
 import { uploadFile, deleteFile } from '../services/fileService';
 import { useResizableColumns } from '../hooks/useResizableColumns';
 import { useDragListReorder } from '../hooks/useDragListReorder';
-import { useHighlightedRow } from '../hooks/useHighlightedRow';
 import { sortTabListItems, withListSortRankForCreate } from '../utils/listRowOrder';
 import {
   ensureReadablePromptHtml,
@@ -502,12 +501,9 @@ const RichPromptField: React.FC<RichPromptFieldProps> = ({
 interface ViewProps {
   appId: string;
   /** 통합 검색 등에서 강조 표시할 항목 ID */
-  highlightId?: string | null;
   /** 동일 ID를 다시 강조해야 할 때 증가시키는 시퀀스 값 */
-  highlightSeq?: number;
 }
 
-const HIGHLIGHT_ROW_CLASS = 'row-highlighted';
 
 const TableHeader = ({ cols }: { cols: string[] }) => (
   <thead className="bg-slate-50 border-b border-slate-200">
@@ -524,14 +520,13 @@ const TableHeader = ({ cols }: { cols: string[] }) => (
 const Loading = () => <div className="p-4 sm:p-8 text-center text-slate-400 flex items-center justify-center gap-2"><Loader2 className="animate-spin" size={20}/> 불러오는 중...</div>;
 
 // --- 1. Planning (Markdown) ---
-export const PlanningView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq }) => {
+export const PlanningView: React.FC<ViewProps> = ({ appId }) => {
   const [docs, setDocs] = useState<PlanningDoc[]>([]);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
-  const { containerRef: highlightContainerRef, isHighlighted } = useHighlightedRow(highlightId, highlightSeq);
   const [editForm, setEditForm] = useState<Partial<PlanningDoc>>({});
   const [isNewDraft, setIsNewDraft] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [saveMessageVisible, setSaveMessageVisible] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -637,6 +632,7 @@ export const PlanningView: React.FC<ViewProps> = ({ appId, highlightId, highligh
     items: docs,
     loading,
     currentId: selectedDocId,
+    isDraft: isNewDraft,
     select: handleSelectDoc,
     requestExitThen: planningUnsaved.requestExitThen,
   });
@@ -934,7 +930,7 @@ export const PlanningView: React.FC<ViewProps> = ({ appId, highlightId, highligh
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col">
-        <div ref={highlightContainerRef} className="overflow-auto flex-1">
+        <div className="overflow-auto flex-1">
           {loading ? <Loading /> : (
             <>
             <div className="lg:hidden p-2 space-y-1.5">
@@ -950,13 +946,12 @@ export const PlanningView: React.FC<ViewProps> = ({ appId, highlightId, highligh
               {orderedDocs.map((doc, index) => (
                 <div
                   key={doc.id}
-                  data-highlight-id={doc.id} tabIndex={-1}
                   draggable={!planningReorderBusy}
                   onDragStart={(e) => onPlanningDragStart(e, doc.id)}
                   onDragEnd={onPlanningDragEnd}
                   onDragOver={(e) => onPlanningDragOver(e, doc.id)}
                   onDrop={(e) => void onPlanningDrop(e, doc.id)}
-                  className={`border border-slate-200 rounded-lg px-3 py-2 bg-white ${planningDragRowClassName(doc.id)} ${!planningReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''} ${isHighlighted(doc.id) ? HIGHLIGHT_ROW_CLASS : ''}`}
+                  className={`border border-slate-200 rounded-lg px-3 py-2 bg-white ${planningDragRowClassName(doc.id)} ${!planningReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <button type="button" onClick={() => handleSelectDoc(doc)} className="text-left min-w-0 flex-1">
@@ -1007,13 +1002,12 @@ export const PlanningView: React.FC<ViewProps> = ({ appId, highlightId, highligh
                 {orderedDocs.map((doc, index) => (
                   <tr
                     key={doc.id}
-                    data-highlight-id={doc.id} tabIndex={-1}
                     draggable={!planningReorderBusy}
                     onDragStart={(e) => onPlanningDragStart(e, doc.id)}
                     onDragEnd={onPlanningDragEnd}
                     onDragOver={(e) => onPlanningDragOver(e, doc.id)}
                     onDrop={(e) => void onPlanningDrop(e, doc.id)}
-                    className={`hover:bg-indigo-50/50 group transition-colors ${planningDragRowClassName(doc.id)} ${!planningReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''} ${isHighlighted(doc.id) ? HIGHLIGHT_ROW_CLASS : ''}`}
+                    className={`hover:bg-indigo-50/50 group transition-colors ${planningDragRowClassName(doc.id)} ${!planningReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''}`}
                   >
                     <td className="px-6 py-4 report-col-tight report-col-center" onClick={(e) => e.stopPropagation()}>
                       <input
@@ -1068,14 +1062,13 @@ export const PlanningView: React.FC<ViewProps> = ({ appId, highlightId, highligh
 };
 
 // --- 2. Reports ---
-export const ReportView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq }) => {
+export const ReportView: React.FC<ViewProps> = ({ appId }) => {
   const [reports, setReports] = useState<Report[]>([]);
-  const { containerRef: highlightContainerRef, isHighlighted } = useHighlightedRow(highlightId, highlightSeq);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Partial<Report>>({});
   const [isNewDraft, setIsNewDraft] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -1179,6 +1172,7 @@ export const ReportView: React.FC<ViewProps> = ({ appId, highlightId, highlightS
     items: reports,
     loading,
     currentId: selectedReportId,
+    isDraft: isNewDraft,
     select: handleSelectReport,
     requestExitThen: reportUnsaved.requestExitThen,
   });
@@ -1481,7 +1475,7 @@ export const ReportView: React.FC<ViewProps> = ({ appId, highlightId, highlightS
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col">
-        <div ref={highlightContainerRef} className="overflow-auto flex-1">
+        <div className="overflow-auto flex-1">
           {loading ? <Loading /> : (
             <>
             <div className="lg:hidden p-2 space-y-1.5">
@@ -1497,13 +1491,12 @@ export const ReportView: React.FC<ViewProps> = ({ appId, highlightId, highlightS
               {orderedReports.map((r, index) => (
                 <div
                   key={r.id}
-                  data-highlight-id={r.id} tabIndex={-1}
                   draggable={!reportReorderBusy}
                   onDragStart={(e) => onReportDragStart(e, r.id)}
                   onDragEnd={onReportDragEnd}
                   onDragOver={(e) => onReportDragOver(e, r.id)}
                   onDrop={(e) => void onReportDrop(e, r.id)}
-                  className={`border border-slate-200 rounded-lg px-3 py-2 bg-white ${reportDragRowClassName(r.id)} ${!reportReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''} ${isHighlighted(r.id) ? HIGHLIGHT_ROW_CLASS : ''}`}
+                  className={`border border-slate-200 rounded-lg px-3 py-2 bg-white ${reportDragRowClassName(r.id)} ${!reportReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <button type="button" onClick={() => handleSelectReport(r)} className="text-left min-w-0 flex-1">
@@ -1553,13 +1546,12 @@ export const ReportView: React.FC<ViewProps> = ({ appId, highlightId, highlightS
                 {orderedReports.map((r, index) => (
                   <tr
                     key={r.id}
-                    data-highlight-id={r.id} tabIndex={-1}
                     draggable={!reportReorderBusy}
                     onDragStart={(e) => onReportDragStart(e, r.id)}
                     onDragEnd={onReportDragEnd}
                     onDragOver={(e) => onReportDragOver(e, r.id)}
                     onDrop={(e) => void onReportDrop(e, r.id)}
-                    className={`hover:bg-slate-50 group ${reportDragRowClassName(r.id)} ${!reportReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''} ${isHighlighted(r.id) ? HIGHLIGHT_ROW_CLASS : ''}`}
+                    className={`hover:bg-slate-50 group ${reportDragRowClassName(r.id)} ${!reportReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''}`}
                   >
                     <td className="px-6 py-4 report-col-tight report-col-center" onClick={(e) => e.stopPropagation()}>
                       <input
@@ -1618,8 +1610,7 @@ export const ReportView: React.FC<ViewProps> = ({ appId, highlightId, highlightS
 };
 
 // --- 3. Prompts ---
-export const PromptView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq }) => {
-  const { containerRef: highlightContainerRef, isHighlighted } = useHighlightedRow(highlightId, highlightSeq);
+export const PromptView: React.FC<ViewProps> = ({ appId }) => {
   const [prompts, setPrompts] = useState<PromptLog[]>([]);
   const [selectedPrompt, setSelectedPrompt] = useState<PromptLog | null>(null);
   const [isAdding, setIsAdding] = useState(false);
@@ -1630,7 +1621,7 @@ export const PromptView: React.FC<ViewProps> = ({ appId, highlightId, highlightS
   /** 새 BARN 창: 창을 열 때마다 새 draftId가 생기므로 그걸 기준으로 확인 줄을 닫는다 */
   const addTitleSuggest = useTitleSuggestion(addPromptDraftId);
   const [editForm, setEditForm] = useState<Partial<PromptLog>>({});
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [uploading, setUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
@@ -2136,7 +2127,7 @@ export const PromptView: React.FC<ViewProps> = ({ appId, highlightId, highlightS
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col">
-        <div ref={highlightContainerRef} className="overflow-auto flex-1">
+        <div className="overflow-auto flex-1">
           {loading ? <Loading /> : (
             <>
             <div className="lg:hidden p-2 space-y-1.5">
@@ -2152,13 +2143,12 @@ export const PromptView: React.FC<ViewProps> = ({ appId, highlightId, highlightS
               {orderedPrompts.map((p, index) => (
                 <div
                   key={p.id}
-                  data-highlight-id={p.id} tabIndex={-1}
                   draggable={!promptReorderBusy}
                   onDragStart={(e) => onPromptDragStart(e, p.id)}
                   onDragEnd={onPromptDragEnd}
                   onDragOver={(e) => onPromptDragOver(e, p.id)}
                   onDrop={(e) => void onPromptDrop(e, p.id)}
-                  className={`border border-slate-200 rounded-lg px-3 py-2 bg-white ${promptDragRowClassName(p.id)} ${!promptReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''} ${isHighlighted(p.id) ? HIGHLIGHT_ROW_CLASS : ''}`}
+                  className={`border border-slate-200 rounded-lg px-3 py-2 bg-white ${promptDragRowClassName(p.id)} ${!promptReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <button type="button" onClick={() => handleSelectPrompt(p)} className="text-left min-w-0 flex-1">
@@ -2213,13 +2203,12 @@ export const PromptView: React.FC<ViewProps> = ({ appId, highlightId, highlightS
                  {orderedPrompts.map((p, index) => (
                    <tr
                      key={p.id}
-                     data-highlight-id={p.id} tabIndex={-1}
                      draggable={!promptReorderBusy}
                      onDragStart={(e) => onPromptDragStart(e, p.id)}
                      onDragEnd={onPromptDragEnd}
                      onDragOver={(e) => onPromptDragOver(e, p.id)}
                      onDrop={(e) => void onPromptDrop(e, p.id)}
-                     className={`hover:bg-slate-50 group ${promptDragRowClassName(p.id)} ${!promptReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''} ${isHighlighted(p.id) ? HIGHLIGHT_ROW_CLASS : ''}`}
+                     className={`hover:bg-slate-50 group ${promptDragRowClassName(p.id)} ${!promptReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''}`}
                    >
                      <td className="px-6 py-4 report-col-tight report-col-center" onClick={(e) => e.stopPropagation()}>
                        <input
@@ -2436,14 +2425,13 @@ export const PromptView: React.FC<ViewProps> = ({ appId, highlightId, highlightS
 };
 
 // --- 4. 참고 ---
-export const MemoView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq }) => {
-  const { containerRef: highlightContainerRef, isHighlighted } = useHighlightedRow(highlightId, highlightSeq);
+export const MemoView: React.FC<ViewProps> = ({ appId }) => {
   const [memos, setMemos] = useState<Memo[]>([]);
   const [selectedMemoId, setSelectedMemoId] = useState<string | null>(null);
   const [isNewDraft, setIsNewDraft] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editForm, setEditForm] = useState<Partial<Memo>>({});
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [saveMessageVisible, setSaveMessageVisible] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -2624,6 +2612,7 @@ export const MemoView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq
     items: memos,
     loading,
     currentId: selectedMemoId,
+    isDraft: isNewDraft,
     select: handleSelectMemo,
     requestExitThen: memoUnsaved.requestExitThen,
   });
@@ -2835,7 +2824,7 @@ export const MemoView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col">
-        <div ref={highlightContainerRef} className="overflow-auto flex-1">
+        <div className="overflow-auto flex-1">
           {loading ? <Loading /> : (
             <>
             <div className="lg:hidden p-2 space-y-1.5">
@@ -2851,13 +2840,12 @@ export const MemoView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq
               {orderedMemos.map((m, index) => (
                 <div
                   key={m.id}
-                  data-highlight-id={m.id} tabIndex={-1}
                   draggable={!memoReorderBusy}
                   onDragStart={(e) => onMemoDragStart(e, m.id)}
                   onDragEnd={onMemoDragEnd}
                   onDragOver={(e) => onMemoDragOver(e, m.id)}
                   onDrop={(e) => void onMemoDrop(e, m.id)}
-                  className={`border border-slate-200 rounded-lg px-3 py-2 bg-white ${memoDragRowClassName(m.id)} ${!memoReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''} ${isHighlighted(m.id) ? HIGHLIGHT_ROW_CLASS : ''}`}
+                  className={`border border-slate-200 rounded-lg px-3 py-2 bg-white ${memoDragRowClassName(m.id)} ${!memoReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <button type="button" onClick={() => handleSelectMemo(m)} className="text-left min-w-0 flex-1">
@@ -2904,13 +2892,12 @@ export const MemoView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq
                  {orderedMemos.map((m, index) => (
                    <tr
                      key={m.id}
-                     data-highlight-id={m.id} tabIndex={-1}
                      draggable={!memoReorderBusy}
                      onDragStart={(e) => onMemoDragStart(e, m.id)}
                      onDragEnd={onMemoDragEnd}
                      onDragOver={(e) => onMemoDragOver(e, m.id)}
                      onDrop={(e) => void onMemoDrop(e, m.id)}
-                     className={`hover:bg-yellow-50 group transition-colors ${memoDragRowClassName(m.id)} ${!memoReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''} ${isHighlighted(m.id) ? HIGHLIGHT_ROW_CLASS : ''}`}
+                     className={`hover:bg-yellow-50 group transition-colors ${memoDragRowClassName(m.id)} ${!memoReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''}`}
                    >
                      <td className="px-6 py-4 report-col-tight report-col-center" onClick={(e) => e.stopPropagation()}>
                        <input
@@ -2956,10 +2943,9 @@ export const MemoView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq
 };
 
 // --- 4-2. 메모 (그리드 카드) ---
-export const NoteView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq }) => {
+export const NoteView: React.FC<ViewProps> = ({ appId }) => {
   const [notes, setNotes] = useState<Note[]>([]);
-  const { containerRef: highlightContainerRef, isHighlighted } = useHighlightedRow(highlightId, highlightSeq);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [isNewDraft, setIsNewDraft] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -3070,6 +3056,7 @@ export const NoteView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq
     items: notes,
     loading,
     currentId: selectedNoteId,
+    isDraft: isNewDraft,
     select: openEdit,
     requestExitThen: noteUnsaved.requestExitThen,
   });
@@ -3191,7 +3178,7 @@ export const NoteView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq
         </button>
       </div>
 
-      <div ref={highlightContainerRef} className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto">
         {orderedNotes.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-slate-400">
             <FileText size={48} className="mb-4 opacity-50" />
@@ -3203,7 +3190,6 @@ export const NoteView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq
             {orderedNotes.map((note) => (
               <div
                 key={note.id}
-                data-highlight-id={note.id} tabIndex={-1}
                 draggable={!noteReorderBusy}
                 onDragStart={(e) => {
                   noteDraggedRef.current = false;
@@ -3222,7 +3208,7 @@ export const NoteView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq
                   if (noteDraggedRef.current) return;
                   openEdit(note);
                 }}
-                className={`bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-0 lg:min-h-[20rem] hover:shadow-md hover:border-slate-300 transition-all ${noteDragRowClassName(note.id)} ${!noteReorderBusy ? 'cursor-pointer' : ''} ${isHighlighted(note.id) ? HIGHLIGHT_ROW_CLASS : ''}`}
+                className={`bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-0 lg:min-h-[20rem] hover:shadow-md hover:border-slate-300 transition-all ${noteDragRowClassName(note.id)} ${!noteReorderBusy ? 'cursor-pointer' : ''}`}
               >
                 <div className="p-3 lg:p-4 flex-1 flex flex-col min-h-0">
                   <div className="flex items-start justify-between gap-2 mb-2">
@@ -3255,14 +3241,13 @@ export const NoteView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq
 };
 
 // --- 5. Troubleshooting ---
-export const IssueView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq }) => {
+export const IssueView: React.FC<ViewProps> = ({ appId }) => {
   const [issues, setIssues] = useState<Issue[]>([]);
-  const { containerRef: highlightContainerRef, isHighlighted } = useHighlightedRow(highlightId, highlightSeq);
   const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Partial<Issue>>({});
   const [isNewDraft, setIsNewDraft] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [saveMessageVisible, setSaveMessageVisible] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -3378,6 +3363,7 @@ export const IssueView: React.FC<ViewProps> = ({ appId, highlightId, highlightSe
     items: issues,
     loading,
     currentId: selectedIssueId,
+    isDraft: isNewDraft,
     select: handleSelectIssue,
     requestExitThen: issueUnsaved.requestExitThen,
   });
@@ -3680,7 +3666,7 @@ export const IssueView: React.FC<ViewProps> = ({ appId, highlightId, highlightSe
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col">
-        <div ref={highlightContainerRef} className="overflow-auto flex-1">
+        <div className="overflow-auto flex-1">
           {loading ? <Loading /> : (
             <>
             <div className="lg:hidden p-2 space-y-1.5">
@@ -3696,13 +3682,12 @@ export const IssueView: React.FC<ViewProps> = ({ appId, highlightId, highlightSe
               {orderedIssues.map((issue, index) => (
                 <div
                   key={issue.id}
-                  data-highlight-id={issue.id} tabIndex={-1}
                   draggable={!issueReorderBusy}
                   onDragStart={(e) => onIssueDragStart(e, issue.id)}
                   onDragEnd={onIssueDragEnd}
                   onDragOver={(e) => onIssueDragOver(e, issue.id)}
                   onDrop={(e) => void onIssueDrop(e, issue.id)}
-                  className={`border border-slate-200 rounded-lg px-3 py-2 bg-white ${issueDragRowClassName(issue.id)} ${!issueReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''} ${isHighlighted(issue.id) ? HIGHLIGHT_ROW_CLASS : ''}`}
+                  className={`border border-slate-200 rounded-lg px-3 py-2 bg-white ${issueDragRowClassName(issue.id)} ${!issueReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <button type="button" onClick={() => handleSelectIssue(issue)} className="text-left min-w-0 flex-1">
@@ -3749,13 +3734,12 @@ export const IssueView: React.FC<ViewProps> = ({ appId, highlightId, highlightSe
                  {orderedIssues.map((issue, index) => (
                    <tr
                      key={issue.id}
-                     data-highlight-id={issue.id} tabIndex={-1}
                      draggable={!issueReorderBusy}
                      onDragStart={(e) => onIssueDragStart(e, issue.id)}
                      onDragEnd={onIssueDragEnd}
                      onDragOver={(e) => onIssueDragOver(e, issue.id)}
                      onDrop={(e) => void onIssueDrop(e, issue.id)}
-                     className={`hover:bg-slate-50 group ${issueDragRowClassName(issue.id)} ${!issueReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''} ${isHighlighted(issue.id) ? HIGHLIGHT_ROW_CLASS : ''}`}
+                     className={`hover:bg-slate-50 group ${issueDragRowClassName(issue.id)} ${!issueReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''}`}
                    >
                      <td className="px-6 py-4 report-col-tight report-col-center" onClick={(e) => e.stopPropagation()}>
                        <input
@@ -3803,10 +3787,10 @@ export const IssueView: React.FC<ViewProps> = ({ appId, highlightId, highlightSe
 };
 
 // --- 6. Screenshots ---
-export const ScreenshotView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq }) => {
+export const ScreenshotView: React.FC<ViewProps> = ({ appId }) => {
   const [images, setImages] = useState<Screenshot[]>([]);
-  const { containerRef: highlightContainerRef, isHighlighted } = useHighlightedRow(highlightId, highlightSeq);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [openedImage, setOpenedImage] = useState<Screenshot | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -3829,6 +3813,19 @@ export const ScreenshotView: React.FC<ViewProps> = ({ appId, highlightId, highli
     setImages(sortTabListItems(list));
     setLoading(false);
   };
+
+  const closePreview = () => setOpenedImage(null);
+  useTabNavigation<Screenshot>({
+    tab: 'screenshots',
+    items: images,
+    loading,
+    currentId: openedImage?.id ?? null,
+    select: setOpenedImage,
+    requestExitThen: (after) => {
+      closePreview();
+      after();
+    },
+  });
 
   const processFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -3978,6 +3975,23 @@ export const ScreenshotView: React.FC<ViewProps> = ({ appId, highlightId, highli
     loadImages();
   };
 
+  if (openedImage) return (
+    <div className="flex h-full flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
+        <BackToListButton onClick={closePreview} />
+        <h3 className="min-w-0 break-words font-bold text-slate-800">{openedImage.title}</h3>
+        <a href={openedImage.imageUrl} download={openedImage.title} target="_blank" rel="noreferrer"
+          className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-indigo-700 hover:bg-indigo-50">
+          <Download size={16} /> 이미지 원본
+        </a>
+      </div>
+      <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto rounded-xl border bg-white p-3">
+        <img src={openedImage.imageUrl} alt={openedImage.title} className="max-h-full max-w-full object-contain" />
+      </div>
+      {openedImage.description && <p className="text-sm text-slate-600">{openedImage.description}</p>}
+    </div>
+  );
+
   return (
     <div className="h-full flex flex-col">
       <div className="flex flex-row justify-between items-center gap-2 mb-2">
@@ -4011,7 +4025,7 @@ export const ScreenshotView: React.FC<ViewProps> = ({ appId, highlightId, highli
         </div>
       </div>
       
-      <div ref={highlightContainerRef} className="bg-white rounded-xl shadow-sm border border-slate-200 flex-1 p-3 sm:p-4 overflow-y-auto">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 flex-1 p-3 sm:p-4 overflow-y-auto">
         {loading ? <Loading /> : (
           <>
             {images.length === 0 && (
@@ -4062,13 +4076,12 @@ export const ScreenshotView: React.FC<ViewProps> = ({ appId, highlightId, highli
                   {orderedImages.map((img, index) => (
                     <div
                       key={img.id}
-                      data-highlight-id={img.id} tabIndex={-1}
                       draggable={!screenshotReorderBusy}
                       onDragStart={(e) => onScreenshotDragStart(e, img.id)}
                       onDragEnd={onScreenshotDragEnd}
                       onDragOver={(e) => onScreenshotDragOver(e, img.id)}
                       onDrop={(e) => void onScreenshotDrop(e, img.id)}
-                      className={`group relative rounded-lg overflow-hidden border shadow-sm aspect-video bg-slate-100 hover:shadow-md transition-all ${screenshotDragRowClassName(img.id)} ${!screenshotReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''} ${isHighlighted(img.id) ? HIGHLIGHT_ROW_CLASS : ''}`}
+                      className={`group relative rounded-lg overflow-hidden border shadow-sm aspect-video bg-slate-100 hover:shadow-md transition-all ${screenshotDragRowClassName(img.id)} ${!screenshotReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''}`}
                     >
                       <div className="absolute top-2 left-2 z-10" onClick={(e) => e.stopPropagation()}>
                         <input
@@ -4080,7 +4093,10 @@ export const ScreenshotView: React.FC<ViewProps> = ({ appId, highlightId, highli
                         />
                       </div>
                       <img src={img.imageUrl} alt={img.title} draggable={false} className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-black/45 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                      <div className="absolute inset-0 bg-black/45 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <button type="button" onClick={() => setOpenedImage(img)} aria-label={`${img.title} 미리보기`} className="p-2 bg-white rounded-full text-slate-800 hover:text-indigo-600 shadow-lg">
+                          <ImageIcon size={16} />
+                        </button>
                         <a href={img.imageUrl} download={img.title} target="_blank" rel="noreferrer" className="p-2 bg-white rounded-full text-slate-800 hover:text-indigo-600 shadow-lg transform hover:scale-110 transition-transform"><Download size={16} /></a>
                         <button onClick={() => handleDelete(img.id, img.imageUrl)} className="p-2 bg-white rounded-full text-slate-800 hover:text-red-600 shadow-lg transform hover:scale-110 transition-transform"><Trash2 size={16} /></button>
                       </div>

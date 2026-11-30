@@ -25,7 +25,6 @@ import { storage } from '../services/storage';
 import { deleteFile, uploadFile } from '../services/fileService';
 import { useResizableColumns } from '../hooks/useResizableColumns';
 import { useDragListReorder } from '../hooks/useDragListReorder';
-import { useHighlightedRow } from '../hooks/useHighlightedRow';
 import { useUnsavedEditGuard, type GuardSaveResult } from '../hooks/useUnsavedEditGuard';
 import { useTabNavigation } from '../hooks/useTabHistory';
 import { UnsavedChangesDialog } from './UnsavedChangesDialog';
@@ -55,12 +54,9 @@ function isBodyEffectivelyEmpty(html: string): boolean {
 interface ViewProps {
   appId: string;
   /** 통합 검색 등에서 강조 표시할 항목 ID */
-  highlightId?: string | null;
   /** 동일 ID를 다시 강조해야 할 때 증가시키는 시퀀스 값 */
-  highlightSeq?: number;
 }
 
-const HIGHLIGHT_ROW_CLASS = 'row-highlighted';
 
 interface RichFreeEditorProps {
   appId: string;
@@ -346,14 +342,13 @@ const RichFreeEditor: React.FC<RichFreeEditorProps> = ({
   );
 };
 
-export const FreeDocView: React.FC<ViewProps> = ({ appId, highlightId, highlightSeq }) => {
+export const FreeDocView: React.FC<ViewProps> = ({ appId }) => {
   const [docs, setDocs] = useState<FreeDoc[]>([]);
-  const { containerRef: highlightContainerRef, isHighlighted } = useHighlightedRow(highlightId, highlightSeq);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isNewDraft, setIsNewDraft] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editForm, setEditForm] = useState<Partial<FreeDoc>>({});
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [saveMessageVisible, setSaveMessageVisible] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -471,6 +466,7 @@ export const FreeDocView: React.FC<ViewProps> = ({ appId, highlightId, highlight
     items: docs,
     loading,
     currentId: selectedId,
+    isDraft: isNewDraft,
     select: handleSelect,
     requestExitThen: freeUnsaved.requestExitThen,
   });
@@ -749,7 +745,7 @@ export const FreeDocView: React.FC<ViewProps> = ({ appId, highlightId, highlight
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col">
-        <div ref={highlightContainerRef} className="overflow-auto flex-1">
+        <div className="overflow-auto flex-1">
           {loading ? (
             <div className="flex justify-center py-16 text-slate-400 gap-2">
               <Loader2 className="animate-spin" /> 로딩 중…
@@ -769,13 +765,12 @@ export const FreeDocView: React.FC<ViewProps> = ({ appId, highlightId, highlight
               {orderedDocs.map((d, index) => (
                 <div
                   key={d.id}
-                  data-highlight-id={d.id} tabIndex={-1}
                   draggable={!freeReorderBusy}
                   onDragStart={(e) => onFreeDragStart(e, d.id)}
                   onDragEnd={onFreeDragEnd}
                   onDragOver={(e) => onFreeDragOver(e, d.id)}
                   onDrop={(e) => void onFreeDrop(e, d.id)}
-                  className={`border border-slate-200 rounded-lg px-3 py-2 bg-white ${freeDragRowClassName(d.id)} ${!freeReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''} ${isHighlighted(d.id) ? HIGHLIGHT_ROW_CLASS : ''}`}
+                  className={`border border-slate-200 rounded-lg px-3 py-2 bg-white ${freeDragRowClassName(d.id)} ${!freeReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <button type="button" onClick={() => handleSelect(d)} className="text-left min-w-0 flex-1">
@@ -832,13 +827,12 @@ export const FreeDocView: React.FC<ViewProps> = ({ appId, highlightId, highlight
                 {orderedDocs.map((d, index) => (
                   <tr
                     key={d.id}
-                    data-highlight-id={d.id} tabIndex={-1}
                     draggable={!freeReorderBusy}
                     onDragStart={(e) => onFreeDragStart(e, d.id)}
                     onDragEnd={onFreeDragEnd}
                     onDragOver={(e) => onFreeDragOver(e, d.id)}
                     onDrop={(e) => void onFreeDrop(e, d.id)}
-                    className={`hover:bg-violet-50/60 group transition-colors ${freeDragRowClassName(d.id)} ${!freeReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''} ${isHighlighted(d.id) ? HIGHLIGHT_ROW_CLASS : ''}`}
+                    className={`hover:bg-violet-50/60 group transition-colors ${freeDragRowClassName(d.id)} ${!freeReorderBusy ? 'cursor-grab active:cursor-grabbing' : ''}`}
                   >
                     <td className="report-col-tight report-col-center" onClick={(e) => e.stopPropagation()}>
                       <input
