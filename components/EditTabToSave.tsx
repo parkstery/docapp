@@ -3,8 +3,8 @@ import { useEffect } from 'react';
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta']);
 
 /**
- * 편집 범위(data-edit-scope) 안에서 Tab을 누르면 저장 버튼(data-edit-save)으로 포커스를 옮긴다.
- * 저장 버튼에 도착한 뒤의 Tab은 기본 순서를 따른다. 글자를 치거나 마우스로 칸을 고르면 다시 첫 Tab이 저장으로 간다.
+ * 편집 범위에서 첫 Tab은 저장 버튼, 저장 버튼에서 다음 Tab은 첫 본문 편집기로 이동한다.
+ * 이후에는 기본 순서를 따르고, 입력하거나 마우스로 칸을 고르면 다시 저장 버튼부터 이동한다.
  */
 export function EditTabToSave() {
   useEffect(() => {
@@ -29,9 +29,20 @@ export function EditTabToSave() {
       const save = scope.querySelector<HTMLButtonElement>('button[data-edit-save]');
       if (!save || save.disabled) return;
 
-      const active = document.activeElement;
-      if (active === save || (active instanceof Node && save.contains(active))) {
+      if (save.contains(origin)) {
         passThrough = true;
+        // BARN 새 로그 대화상자는 별도의 본문 스크롤 영역 없이 편집기를 배치한다.
+        const body = scope.querySelector('[data-body-scroll]') ?? scope;
+        const editor = body.querySelector<HTMLElement>(
+          '[contenteditable="true"], textarea:not(:disabled):not([readonly])',
+        );
+        if (editor) {
+          editor.focus();
+          if (document.activeElement === editor) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }
         return;
       }
 
