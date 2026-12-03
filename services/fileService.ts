@@ -115,16 +115,13 @@ export const uploadFile = async (
     if (error.message?.includes('CORS') || error.message?.includes('preflight')) {
       throw new Error(
         'CORS 오류가 발생했습니다.\n\n' +
-        'Firebase Console → Storage → Rules에서 다음 규칙으로 변경하세요:\n\n' +
-        'rules_version = \'2\';\n' +
-        'service firebase.storage {\n' +
-        '  match /b/{bucket}/o {\n' +
-        '    match /{allPaths=**} {\n' +
-        '      allow read, write: if true;\n' +
-        '    }\n' +
-        '  }\n' +
-        '}\n\n' +
-        '그 후 Publish 버튼을 클릭하세요.'
+        '확인할 항목:\n' +
+        '1. 로그인 상태가 유지되어 있는지 (브라우저를 새로고침 후 다시 로그인)\n' +
+        '2. Storage 보안 규칙이 로그인한 계정에 업로드를 허용하는지\n' +
+        '3. Firebase Console → Storage → Rules 에서 현재 적용된 규칙 확인\n\n' +
+        '보안 규칙을 공개(allow read, write: if true)로 변경하지 마세요. ' +
+        '공개 규칙으로 바꾸면 버킷의 모든 파일이 로그인 없이 열람·삭제됩니다. ' +
+        '허용 계정만 접근하는 현재 규칙(firestore.rules / storage.rules)을 유지하세요.'
       );
     }
     
@@ -150,22 +147,15 @@ export const uploadFile = async (
         'Firebase Storage 권한 오류가 발생했습니다.\n\n' +
         `인증 상태: ${authInfo}\n` +
         `토큰 상태: ${tokenInfo}\n\n` +
-        '보안 규칙 확인:\n' +
-        '1. Firebase Console → Storage → Rules\n' +
-        '2. 다음 규칙이 적용되어 있는지 확인:\n\n' +
-        'rules_version = \'2\';\n' +
-        'service firebase.storage {\n' +
-        '  match /b/{bucket}/o {\n' +
-        '    match /{allPaths=**} {\n' +
-        '      allow read: if true;\n' +
-        '      allow write: if request.auth != null;\n' +
-        '    }\n' +
-        '  }\n' +
-        '}\n\n' +
-        '3. Publish 버튼을 클릭했는지 확인\n' +
-        '4. 브라우저를 새로고침 (Ctrl+Shift+R)\n' +
-        '5. 다시 로그인 후 시도\n\n' +
-        '자세한 내용은 FIREBASE_STORAGE_RULES_SECURE.md 파일을 참고하세요.'
+        '확인할 항목:\n' +
+        '1. Firebase Console → Storage → Rules 에서 현재 적용된 규칙 확인\n' +
+        '2. 허용 계정 목록에 현재 계정이 포함되어 있는지 확인\n' +
+        '   (constants/access.ts 의 ALLOWED_EMAILS 와 storage.rules 의 isAllowedUser())\n' +
+        '3. 규칙을 수정했다면 Publish 버튼을 클릭했는지 확인\n' +
+        '4. 브라우저를 새로고침 (Ctrl+Shift+R) 후 다시 로그인\n\n' +
+        '보안 규칙을 공개(allow read: if true)로 변경하지 마세요. ' +
+        '공개 읽기 규칙으로 바꾸면 버킷의 모든 파일이 로그인 없이 열람됩니다. ' +
+        '허용 계정만 접근하는 현재 규칙을 유지하세요.'
       );
     }
     

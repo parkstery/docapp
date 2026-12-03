@@ -140,6 +140,7 @@ export function renderDocumentBlocksToHtml(blocks: DocumentBlock[]): string {
   const raw = parts.join('\n');
   if (!raw.trim()) return '';
 
-  const safe = sanitizeRichHtml(raw);
-  return safe.trim() ? safe : raw;
+  // 정화 결과가 비어 있어도 원본 HTML로 되돌리지 않는다.
+  // 정화가 전부 제거했다는 것은 내용이 위험하다는 뜻이므로, 비어 있는 문자열을 그대로 반환한다.
+  return sanitizeRichHtml(raw);
 }
