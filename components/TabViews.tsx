@@ -21,7 +21,7 @@ import TiptapImage from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
 import TextStyle from '@tiptap/extension-text-style';
 import { 
-  FileText, Plus, Save, Trash2, X, Download, Tag, 
+  FileText, Plus, Trash2, X, Download, Tag, 
   AlertCircle, CheckCircle, Clock, Image as ImageIcon,
   Search, Loader2,
   Bold, Italic, Heading2, List, ListOrdered, Undo2, Redo2, Strikethrough
@@ -45,7 +45,7 @@ import { MarkdownSplitEditor } from './markdownEditor/MarkdownSplitEditor';
 import { legacyContentToEditableMarkdown, markdownListPreview } from '../utils/documentMarkdown';
 import { parseHtmlInert } from '../utils/htmlText';
 import { BackToListButton } from './BackToListButton';
-import { DocDates } from './DocDates';
+import { DocMergeHeader } from './DocMergeHeader';
 
 /** 단일 fileInfo / fileInfoList 를 항상 배열로 반환 (하위 호환) */
 const getFileList = (item: { fileInfo?: FileInfo; fileInfoList?: FileInfo[] } | null | undefined): FileInfo[] =>
@@ -774,51 +774,36 @@ export const PlanningView: React.FC<ViewProps> = ({ appId }) => {
           </div>
         )}
       <div className="h-full flex flex-col min-h-0" data-edit-scope="">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 shrink-0">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
-            <BackToListButton onClick={planningUnsaved.requestExit} />
-            <h3 className="font-bold text-base lg:text-lg text-slate-800">{isNewDraft ? '새 기획서 작성' : '기획서 수정'}</h3>
-            <DocDates createdAt={editForm.createdAt} updatedAt={editForm.updatedAt} isNew={isNewDraft} />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                openDocumentPreviewInBrowser(
-                  editForm.content || '',
-                  editForm.title ? `기획서 - ${editForm.title}` : '기획서',
-                  { format: 'planning' }
-                )
-              }
-              className="px-4 py-2 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-lg text-sm transition-colors"
-            >
-              .md 보기
-            </button>
-            <button type="button" data-edit-save="" onClick={handleEditSave} disabled={uploading || saving} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm flex items-center justify-center gap-1 font-medium transition-colors disabled:opacity-50">
-              <Save size={14}/> 저장
-            </button>
-            {!isNewDraft && (
-            <button onClick={() => handleDelete(editForm.id!)} className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm flex items-center justify-center gap-1 font-medium transition-colors">
-              <Trash2 size={14}/> 삭제
-            </button>
-            )}
-          </div>
-        </div>
-
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col min-h-0">
-          <div data-fixed-title className="shrink-0 px-4 sm:px-8 pt-4 sm:pt-5 pb-4 border-b border-slate-200">
-            <div>
-              <div className="flex items-center gap-3">
-                <label htmlFor={`planning-title-${editForm.id}`} className="shrink-0 text-sm font-medium text-slate-700">제목</label>
-                <input
-                  id={`planning-title-${editForm.id}`}
-                  ref={titleSuggest.inputRef}
-                  className="min-w-0 flex-1 border rounded-lg px-3 py-2 text-lg font-semibold focus:ring-2 ring-indigo-500 outline-none"
-                  placeholder="제목을 입력하세요"
-                  value={editForm.title || ''}
-                  onChange={e => setEditForm({ ...editForm, title: e.target.value })}
-                />
-              </div>
+          <DocMergeHeader
+            badge="기획서"
+            titleId={`planning-title-${editForm.id}`}
+            title={editForm.title || ''}
+            onTitleChange={(title) => setEditForm({ ...editForm, title })}
+            titleRef={titleSuggest.inputRef}
+            createdAt={editForm.createdAt}
+            updatedAt={editForm.updatedAt}
+            isNew={isNewDraft}
+            onBack={planningUnsaved.requestExit}
+            onSave={handleEditSave}
+            saveDisabled={uploading || saving}
+            onDelete={isNewDraft ? undefined : () => handleDelete(editForm.id!)}
+            extraActions={
+              <button
+                type="button"
+                onClick={() =>
+                  openDocumentPreviewInBrowser(
+                    editForm.content || '',
+                    editForm.title ? `기획서 - ${editForm.title}` : '기획서',
+                    { format: 'planning' }
+                  )
+                }
+                className="px-4 py-2 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-lg text-sm transition-colors"
+              >
+                .md 보기
+              </button>
+            }
+            suggestion={
               <TitleSuggestionBar
                 open={titleSuggest.open}
                 disabled={saving || uploading}
@@ -828,8 +813,8 @@ export const PlanningView: React.FC<ViewProps> = ({ appId }) => {
                   titleSuggest.reject();
                 }}
               />
-            </div>
-          </div>
+            }
+          />
           <div data-body-scroll className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-8 py-5">
             <div className="space-y-6">
               <div>
@@ -1320,66 +1305,26 @@ export const ReportView: React.FC<ViewProps> = ({ appId }) => {
           </div>
         )}
       <div className="h-full flex flex-col min-h-0" data-edit-scope="">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 shrink-0">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
-            <BackToListButton onClick={reportUnsaved.requestExit} />
-            <h3 className="font-bold text-base lg:text-lg text-slate-800">{isNewDraft ? '새 보고서 작성' : '보고서 수정'}</h3>
-            <DocDates createdAt={editForm.createdAt} updatedAt={editForm.updatedAt} isNew={isNewDraft} />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                openDocumentPreviewInBrowser(
-                  editForm.summary || '',
-                  editForm.title ? `보고서 - ${editForm.title}` : '보고서',
-                  { format: 'planning' }
-                )
-              }
-              className="px-4 py-2 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-lg text-sm transition-colors"
-            >
-              .md 보기
-            </button>
-            <button type="button" data-edit-save="" onClick={handleEditSave} disabled={uploading || saving} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm flex items-center gap-1 font-medium transition-colors disabled:opacity-50">
-              <Save size={14}/> 저장
-            </button>
-            {!isNewDraft && (
-            <button onClick={() => deleteReport(editForm.id!)} className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm flex items-center gap-1 font-medium transition-colors">
-              <Trash2 size={14}/> 삭제
-            </button>
-            )}
-          </div>
-        </div>
-
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col min-h-0">
-          <div data-fixed-title className="shrink-0 px-4 sm:px-8 pt-4 sm:pt-5 pb-4 border-b border-slate-200">
-            <div className="flex flex-col md:flex-row md:items-start gap-3 md:gap-6">
-              <div className="min-w-0 md:flex-1">
-                <div className="flex items-center gap-3">
-                  <label htmlFor={`report-title-${editForm.id}`} className="shrink-0 text-sm font-medium text-slate-700">제목</label>
-                  <input
-                    id={`report-title-${editForm.id}`}
-                    ref={titleSuggest.inputRef}
-                    className="min-w-0 flex-1 border rounded-lg px-3 py-2 focus:ring-2 ring-indigo-500 outline-none"
-                    value={editForm.title || ''}
-                    onChange={e => setEditForm({ ...editForm, title: e.target.value })}
-                  />
-                </div>
-                <TitleSuggestionBar
-                  open={titleSuggest.open}
-                  disabled={saving || uploading}
-                  onYes={handleEditSave}
-                  onNo={() => {
-                    setEditForm(prev => ({ ...prev, title: '' }));
-                    titleSuggest.reject();
-                  }}
-                />
-              </div>
-              <div className="flex items-center gap-3 md:w-64 shrink-0">
-                <label htmlFor={`report-type-${editForm.id}`} className="shrink-0 text-sm font-medium text-slate-700">유형</label>
+          <DocMergeHeader
+            badge="보고서"
+            titleId={`report-title-${editForm.id}`}
+            title={editForm.title || ''}
+            onTitleChange={(title) => setEditForm({ ...editForm, title })}
+            titleRef={titleSuggest.inputRef}
+            createdAt={editForm.createdAt}
+            updatedAt={editForm.updatedAt}
+            isNew={isNewDraft}
+            onBack={reportUnsaved.requestExit}
+            onSave={handleEditSave}
+            saveDisabled={uploading || saving}
+            onDelete={isNewDraft ? undefined : () => deleteReport(editForm.id!)}
+            extraFields={
+              <div className="flex items-center gap-2 shrink-0">
+                <label htmlFor={`report-type-${editForm.id}`} className="text-sm font-medium text-slate-700 whitespace-nowrap">유형</label>
                 <select
                   id={`report-type-${editForm.id}`}
-                  className="min-w-0 flex-1 border rounded-lg px-3 py-2 outline-none focus:ring-2 ring-indigo-500"
+                  className="border rounded-lg px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
                   value={editForm.type}
                   onChange={e => setEditForm({...editForm, type: e.target.value as Report['type']})}
                 >
@@ -1390,8 +1335,34 @@ export const ReportView: React.FC<ViewProps> = ({ appId }) => {
                   <option value="Other">기타</option>
                 </select>
               </div>
-            </div>
-          </div>
+            }
+            extraActions={
+              <button
+                type="button"
+                onClick={() =>
+                  openDocumentPreviewInBrowser(
+                    editForm.summary || '',
+                    editForm.title ? `보고서 - ${editForm.title}` : '보고서',
+                    { format: 'planning' }
+                  )
+                }
+                className="px-4 py-2 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-lg text-sm transition-colors"
+              >
+                .md 보기
+              </button>
+            }
+            suggestion={
+              <TitleSuggestionBar
+                open={titleSuggest.open}
+                disabled={saving || uploading}
+                onYes={handleEditSave}
+                onNo={() => {
+                  setEditForm(prev => ({ ...prev, title: '' }));
+                  titleSuggest.reject();
+                }}
+              />
+            }
+          />
           <div data-body-scroll className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-8 py-5">
             <>
               <div className="space-y-6">
@@ -1959,36 +1930,19 @@ export const PromptView: React.FC<ViewProps> = ({ appId }) => {
           </div>
         )}
       <div className="h-full flex flex-col min-h-0" data-edit-scope="">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 shrink-0">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
-            <BackToListButton onClick={promptUnsaved.requestExit} />
-            <h3 className="font-bold text-base lg:text-lg text-slate-800">BARN 수정</h3>
-            <DocDates createdAt={editForm.createdAt} updatedAt={editForm.updatedAt} />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" data-edit-save="" onClick={handleEditSave} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm flex items-center gap-1 font-medium transition-colors">
-              <Save size={14}/> 저장
-            </button>
-            <button onClick={() => handleDelete(editForm.id!)} className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm flex items-center gap-1 font-medium transition-colors">
-              <Trash2 size={14}/> 삭제
-            </button>
-          </div>
-        </div>
-
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col min-h-0">
-          <div data-fixed-title className="shrink-0 px-4 sm:px-8 pt-4 sm:pt-5 pb-4 border-b border-slate-200">
-            <div>
-              <div className="flex items-center gap-3">
-                <label htmlFor={`barn-title-${editForm.id}`} className="shrink-0 text-sm font-medium text-slate-700">제목</label>
-                <input
-                  id={`barn-title-${editForm.id}`}
-                  ref={titleSuggest.inputRef}
-                  className="min-w-0 flex-1 border rounded-lg p-3 text-lg font-semibold focus:ring-2 ring-indigo-500 outline-none"
-                  placeholder="제목을 입력하세요"
-                  value={editForm.title || ''}
-                  onChange={e => setEditForm({ ...editForm, title: e.target.value })}
-                />
-              </div>
+          <DocMergeHeader
+            badge="BARN"
+            titleId={`barn-title-${editForm.id}`}
+            title={editForm.title || ''}
+            onTitleChange={(title) => setEditForm({ ...editForm, title })}
+            titleRef={titleSuggest.inputRef}
+            createdAt={editForm.createdAt}
+            updatedAt={editForm.updatedAt}
+            onBack={promptUnsaved.requestExit}
+            onSave={handleEditSave}
+            onDelete={() => handleDelete(editForm.id!)}
+            suggestion={
               <TitleSuggestionBar
                 open={titleSuggest.open}
                 disabled={uploading}
@@ -1998,8 +1952,8 @@ export const PromptView: React.FC<ViewProps> = ({ appId }) => {
                   titleSuggest.reject();
                 }}
               />
-            </div>
-          </div>
+            }
+          />
           <div data-body-scroll className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-8 py-5">
             <div className="space-y-6">
               <div>
@@ -2012,7 +1966,7 @@ export const PromptView: React.FC<ViewProps> = ({ appId }) => {
                   initialHtml={editForm.prompt ?? ''}
                   onHtmlChange={setEditPromptHtml}
                   setUploading={setUploading}
-                  minHeightPx={350}
+                  minHeightPx={422}
                 />
               </div>
               <div>
@@ -2025,7 +1979,7 @@ export const PromptView: React.FC<ViewProps> = ({ appId }) => {
                   initialHtml={editForm.response ?? ''}
                   onHtmlChange={setEditResponseHtml}
                   setUploading={setUploading}
-                  minHeightPx={350}
+                  minHeightPx={422}
                 />
               </div>
               <div>
@@ -2694,38 +2648,21 @@ export const MemoView: React.FC<ViewProps> = ({ appId }) => {
           </div>
         )}
       <div className="h-full flex flex-col min-h-0" data-edit-scope="">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 shrink-0">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
-            <BackToListButton onClick={memoUnsaved.requestExit} />
-            <h3 className="font-bold text-base lg:text-lg text-slate-800">{isNewDraft ? '새 참고 작성' : '참고 수정'}</h3>
-            <DocDates createdAt={editForm.createdAt} updatedAt={editForm.updatedAt} isNew={isNewDraft} />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" data-edit-save="" onClick={handleEditSave} disabled={uploading || saving} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm flex items-center gap-1 font-medium transition-colors disabled:opacity-50">
-              <Save size={14}/> 저장
-            </button>
-            {!isNewDraft && (
-            <button onClick={() => deleteMemo(editForm.id!)} className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm flex items-center gap-1 font-medium transition-colors">
-              <Trash2 size={14}/> 삭제
-            </button>
-            )}
-          </div>
-        </div>
-
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col min-h-0">
-          <div data-fixed-title className="shrink-0 px-4 sm:px-8 pt-4 sm:pt-5 pb-4 border-b border-slate-200">
-            <div>
-              <div className="flex items-center gap-3">
-                <label htmlFor={`memo-title-${editForm.id}`} className="shrink-0 text-sm font-medium text-slate-700">제목</label>
-                <input
-                  id={`memo-title-${editForm.id}`}
-                  ref={titleSuggest.inputRef}
-                  className="min-w-0 flex-1 border rounded-lg p-3 text-lg font-semibold focus:ring-2 ring-indigo-500 outline-none"
-                  placeholder="제목을 입력하세요"
-                  value={editForm.title || ''}
-                  onChange={e => setEditForm({ ...editForm, title: e.target.value })}
-                />
-              </div>
+          <DocMergeHeader
+            badge="참고"
+            titleId={`memo-title-${editForm.id}`}
+            title={editForm.title || ''}
+            onTitleChange={(title) => setEditForm({ ...editForm, title })}
+            titleRef={titleSuggest.inputRef}
+            createdAt={editForm.createdAt}
+            updatedAt={editForm.updatedAt}
+            isNew={isNewDraft}
+            onBack={memoUnsaved.requestExit}
+            onSave={handleEditSave}
+            saveDisabled={uploading || saving}
+            onDelete={isNewDraft ? undefined : () => deleteMemo(editForm.id!)}
+            suggestion={
               <TitleSuggestionBar
                 open={titleSuggest.open}
                 disabled={saving || uploading}
@@ -2735,8 +2672,8 @@ export const MemoView: React.FC<ViewProps> = ({ appId }) => {
                   titleSuggest.reject();
                 }}
               />
-            </div>
-          </div>
+            }
+          />
           <div data-body-scroll className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-8 py-5">
             <div className="space-y-6">
               <div>
@@ -2748,7 +2685,7 @@ export const MemoView: React.FC<ViewProps> = ({ appId }) => {
                   initialHtml={editForm.content || ''}
                   onHtmlChange={setBodyHtml}
                   setUploading={setUploading}
-                  minHeightPx={476}
+                  minHeightPx={548}
                 />
               </div>
               <div>
@@ -3108,38 +3045,22 @@ export const NoteView: React.FC<ViewProps> = ({ appId }) => {
           </div>
         )}
         <div className="h-full flex flex-col min-h-0" data-edit-scope="">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 shrink-0">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
-              <BackToListButton onClick={noteUnsaved.requestExit} />
-              <h3 className="font-bold text-base lg:text-lg text-slate-800">{isNewDraft ? '새 메모 작성' : '메모 수정'}</h3>
-              <DocDates createdAt={editForm.createdAt} updatedAt={editForm.updatedAt} isNew={isNewDraft} />
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" data-edit-save="" onClick={handleEditSave} disabled={uploading || saving} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm flex items-center gap-1 font-medium transition-colors disabled:opacity-50">
-                <Save size={14}/> 저장
-              </button>
-              {!isNewDraft && (
-              <button onClick={() => handleDelete(editForm.id!)} className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm flex items-center gap-1 font-medium transition-colors">
-                <Trash2 size={14}/> 삭제
-              </button>
-              )}
-            </div>
-          </div>
-
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col min-h-0">
-          <div data-fixed-title className="shrink-0 px-4 sm:px-8 pt-4 sm:pt-5 pb-4 border-b border-slate-200">
-            <div>
-              <div className="flex items-center gap-3">
-                <label htmlFor={`note-title-${editForm.id}`} className="shrink-0 text-sm font-medium text-slate-700">제목</label>
-                <input
-                  id={`note-title-${editForm.id}`}
-                  ref={titleSuggest.inputRef}
-                  className="min-w-0 flex-1 border rounded-lg p-3 text-lg font-semibold focus:ring-2 ring-indigo-500 outline-none"
-                  placeholder="제목"
-                  value={editForm.title || ''}
-                  onChange={e => setEditForm({ ...editForm, title: e.target.value })}
-                />
-              </div>
+          <DocMergeHeader
+            badge="메모"
+            titleId={`note-title-${editForm.id}`}
+            title={editForm.title || ''}
+            onTitleChange={(title) => setEditForm({ ...editForm, title })}
+            titleRef={titleSuggest.inputRef}
+            titlePlaceholder="제목"
+            createdAt={editForm.createdAt}
+            updatedAt={editForm.updatedAt}
+            isNew={isNewDraft}
+            onBack={noteUnsaved.requestExit}
+            onSave={handleEditSave}
+            saveDisabled={uploading || saving}
+            onDelete={isNewDraft ? undefined : () => handleDelete(editForm.id!)}
+            suggestion={
               <TitleSuggestionBar
                 open={titleSuggest.open}
                 disabled={saving || uploading}
@@ -3149,8 +3070,8 @@ export const NoteView: React.FC<ViewProps> = ({ appId }) => {
                   titleSuggest.reject();
                 }}
               />
-            </div>
-          </div>
+            }
+          />
           <div data-body-scroll className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-8 py-5">
             <div className="space-y-6 mt-4">
               <div>
@@ -3163,7 +3084,7 @@ export const NoteView: React.FC<ViewProps> = ({ appId }) => {
                     initialHtml={editForm.content || ''}
                     onHtmlChange={setEditContentHtml}
                     setUploading={setUploading}
-                    minHeightPx={448}
+                    minHeightPx={520}
                   />
                 </div>
               </div>
@@ -3521,72 +3442,63 @@ export const IssueView: React.FC<ViewProps> = ({ appId }) => {
           </div>
         )}
       <div className="h-full flex flex-col min-h-0" data-edit-scope="">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 shrink-0">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
-            <BackToListButton onClick={issueUnsaved.requestExit} />
-            <h3 className="font-bold text-base lg:text-lg text-slate-800">{isNewDraft ? '새 트러블슈팅 작성' : '트러블슈팅 수정'}</h3>
-            <DocDates createdAt={editForm.createdAt} updatedAt={editForm.updatedAt} isNew={isNewDraft} />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" data-edit-save="" onClick={handleEditSave} disabled={uploading || editorUploading || saving} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm flex items-center gap-1 font-medium transition-colors disabled:opacity-50">
-              <Save size={14}/> 저장
-            </button>
-            {!isNewDraft && (
-            <button onClick={() => deleteIssue(editForm.id!)} className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm flex items-center gap-1 font-medium transition-colors">
-              <Trash2 size={14}/> 삭제
-            </button>
-            )}
-          </div>
-        </div>
-
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col min-h-0">
-          <div data-fixed-title className="shrink-0 px-4 sm:px-8 pt-4 sm:pt-5 pb-4 border-b border-slate-200">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="md:col-span-3">
-                <label className="block text-sm font-medium text-slate-700 mb-2">제목</label>
-                <input
-                  ref={titleSuggest.inputRef}
-                  className="w-full border rounded-lg p-3 focus:ring-2 ring-indigo-500 outline-none"
-                  placeholder="문제 상황 요약"
-                  value={editForm.title || ''}
-                  onChange={e => setEditForm({ ...editForm, title: e.target.value })}
-                />
-                <TitleSuggestionBar
-                  open={titleSuggest.open}
-                  disabled={saving || uploading || editorUploading}
-                  onYes={handleEditSave}
-                  onNo={() => {
-                    setEditForm(prev => ({ ...prev, title: '' }));
-                    titleSuggest.reject();
-                  }}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">심각도</label>
-                <select
-                  className="w-full border rounded-lg p-3 outline-none focus:ring-2 ring-indigo-500"
-                  value={editForm.severity}
-                  onChange={e => setEditForm({...editForm, severity: e.target.value as Issue['severity']})}
-                >
-                  <option value="High">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
-                </select>
-              </div>
-            </div>
-            <div className="max-w-xs mt-4">
-              <label className="block text-sm font-medium text-slate-700 mb-2">상태</label>
-              <select
-                className="w-full border rounded-lg p-3 outline-none focus:ring-2 ring-indigo-500"
-                value={editForm.status}
-                onChange={e => setEditForm({...editForm, status: e.target.value as Issue['status']})}
-              >
-                <option value="Open">Open</option>
-                <option value="InProgress">In Progress</option>
-                <option value="Resolved">Resolved</option>
-              </select>
-            </div>
-          </div>
+          <DocMergeHeader
+            badge="트러블슈팅"
+            titleId={`issue-title-${editForm.id}`}
+            title={editForm.title || ''}
+            onTitleChange={(title) => setEditForm({ ...editForm, title })}
+            titleRef={titleSuggest.inputRef}
+            titlePlaceholder="문제 상황 요약"
+            createdAt={editForm.createdAt}
+            updatedAt={editForm.updatedAt}
+            isNew={isNewDraft}
+            onBack={issueUnsaved.requestExit}
+            onSave={handleEditSave}
+            saveDisabled={uploading || editorUploading || saving}
+            onDelete={isNewDraft ? undefined : () => deleteIssue(editForm.id!)}
+            extraFields={
+              <>
+                <div className="flex items-center gap-2 shrink-0">
+                  <label htmlFor={`issue-severity-${editForm.id}`} className="text-sm font-medium text-slate-700 whitespace-nowrap">심각도</label>
+                  <select
+                    id={`issue-severity-${editForm.id}`}
+                    className="border rounded-lg px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                    value={editForm.severity}
+                    onChange={e => setEditForm({...editForm, severity: e.target.value as Issue['severity']})}
+                  >
+                    <option value="High">High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
+                  </select>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <label htmlFor={`issue-status-${editForm.id}`} className="text-sm font-medium text-slate-700 whitespace-nowrap">상태</label>
+                  <select
+                    id={`issue-status-${editForm.id}`}
+                    className="border rounded-lg px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                    value={editForm.status}
+                    onChange={e => setEditForm({...editForm, status: e.target.value as Issue['status']})}
+                  >
+                    <option value="Open">Open</option>
+                    <option value="InProgress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                  </select>
+                </div>
+              </>
+            }
+            suggestion={
+              <TitleSuggestionBar
+                open={titleSuggest.open}
+                disabled={saving || uploading || editorUploading}
+                onYes={handleEditSave}
+                onNo={() => {
+                  setEditForm(prev => ({ ...prev, title: '' }));
+                  titleSuggest.reject();
+                }}
+              />
+            }
+          />
           <div data-body-scroll className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-8 py-5">
             <div className="space-y-6">
               <div>
@@ -3599,6 +3511,7 @@ export const IssueView: React.FC<ViewProps> = ({ appId }) => {
                   initialHtml={editForm.description || ''}
                   onHtmlChange={setEditDescriptionHtml}
                   setUploading={setEditorUploading}
+                  minHeightPx={492}
                 />
               </div>
               <div>
@@ -3611,6 +3524,7 @@ export const IssueView: React.FC<ViewProps> = ({ appId }) => {
                   initialHtml={editForm.solution || ''}
                   onHtmlChange={setEditSolutionHtml}
                   setUploading={setEditorUploading}
+                  minHeightPx={492}
                 />
               </div>
               <div>

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>탭 편집 화면 헤더 1행 통합 — 시안</title>
+<style>
+  :root{
+    --slate-50:#f8fafc; --slate-100:#f1f5f9; --slate-200:#e2e8f0; --slate-300:#cbd5e1;
+    --slate-400:#94a3b8; --slate-500:#64748b; --slate-600:#475569; --slate-700:#334155;
+    --slate-800:#1e293b; --slate-900:#0f172a;
+    --indigo-50:#eef2ff; --indigo-100:#e0e7ff; --indigo-200:#c7d2fe; --indigo-500:#6366f1;
+    --indigo-600:#4f46e5; --indigo-700:#4338ca;
+    --violet-500:#8b5cf6; --violet-600:#7c3aed; --violet-700:#6d28d9;
+    --red-500:#ef4444; --red-600:#dc2626; --red-700:#b91c1c;
+    --green-600:#16a34a; --amber-50:#fffbeb; --amber-200:#fde68a; --amber-900:#78350f;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:#eef1f6; color:var(--slate-900);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+    -webkit-font-smoothing:antialiased; font-size:14px; line-height:1.5;
+  }
+  .page{max-width:1760px; margin:0 auto; padding:28px 24px 64px}
+
+  /* ── 시안 문서 헤더 ─────────────────────────── */
+  .doc-head{margin-bottom:26px}
+  .doc-head h1{font-size:24px; font-weight:800; letter-spacing:-.02em; margin:0 0 6px}
+  .doc-head p{margin:0; color:var(--slate-600); font-size:14px}
+  .doc-head .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px}
+  .chip{font-size:11.5px; font-weight:600; padding:3px 9px; border-radius:999px;
+        background:var(--slate-100); color:var(--slate-600); border:1px solid var(--slate-200)}
+  .chip.primary{background:var(--indigo-50); color:var(--indigo-700); border-color:var(--indigo-200)}
+
+  /* ── 섹션 ───────────────────────────────────── */
+  section{margin:0 0 34px}
+  h2{font-size:16px; font-weight:700; margin:0 0 4px; display:flex; align-items:center; gap:8px}
+  h2 .num{display:inline-flex; align-items:center; justify-content:center; width:21px; height:21px;
+          border-radius:6px; background:var(--slate-900); color:#fff; font-size:11.5px; font-weight:700}
+  .sub{color:var(--slate-600); font-size:13px; margin:0 0 14px; padding-left:29px}
+
+  /* ── 비교 배치 ─────────────────────────────── */
+  .compare{display:grid; grid-template-columns:1fr 1fr; gap:20px}
+  @media (max-width:1280px){ .compare{grid-template-columns:1fr} }
+  .col{min-width:0}
+  .tag{display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:700; letter-spacing:.02em;
+       color:var(--slate-600); margin-bottom:8px}
+  .tag b{font-weight:800}
+  .tag .dot{width:8px; height:8px; border-radius:999px; background:var(--slate-400)}
+  .tag.after .dot{background:var(--green-600)}
+  .tag.after{color:var(--green-600)}
+
+  /* ── 프레임(1600x900 축소 표시) ─────────────── */
+  .framebox{position:relative; overflow:hidden; border-radius:12px; border:1px solid var(--slate-300);
+            box-shadow:0 6px 18px rgba(15,23,42,.08); background:#fff}
+  .framebox .scale{transform-origin:top left}
+  .framebox .inner{width:1600px; height:900px; overflow:hidden; display:flex}
+
+  /* ── 앱 셸 ─────────────────────────────────── */
+  .app{display:flex; height:100%; width:100%}
+  .side{width:224px; flex:0 0 224px; background:#fff; border-right:1px solid var(--slate-200);
+        display:flex; flex-direction:column; min-height:0}
+  .side header{padding:8px 8px 12px; border-bottom:1px solid var(--slate-200)}
+  .navs{display:flex; align-items:center; gap:2px; margin-bottom:6px}
+  .iconbtn{width:36px; height:32px; display:inline-flex; align-items:center; justify-content:center;
+           border-radius:999px; color:var(--slate-500)}
+  .side h1{font-size:16px; font-weight:700; color:var(--slate-800); margin:4px 8px 0; display:flex; align-items:center; gap:8px}
+  .vbadge{font-size:11px; padding:1px 8px; border-radius:999px; background:var(--indigo-50); color:var(--indigo-700)}
+  .side .plat{font-size:12px; color:var(--slate-400); margin:0 8px}
+  .searchbox{margin:12px 12px 0; padding:8px 10px; border:1px solid var(--slate-200); background:var(--slate-50);
+             border-radius:8px; color:var(--slate-500); font-size:14px; display:flex; align-items:center; gap:8px}
+  .searchbox kbd{margin-left:auto; font-size:11px; color:var(--slate-400); border:1px solid var(--slate-200);
+                 border-radius:4px; padding:0 5px; background:#fff}
+  .navlist{padding:12px; display:flex; flex-direction:column; gap:4px; flex:1}
+  .navitem{display:flex; align-items:center; gap:0; padding:8px 12px 8px 8px; border-radius:8px;
+           font-size:14px; font-weight:500; color:var(--slate-600)}
+  .navitem .ic{width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; flex:0 0 32px}
+  .navitem .bar{width:1px; height:20px; background:var(--slate-200); margin:0 8px}
+  .navitem.active{background:var(--indigo-50); color:var(--indigo-600)}
+  .navitem.active .bar{background:var(--indigo-200)}
+  .sidefoot{padding:12px; border-top:1px solid var(--slate-200); text-align:center;
+            font-size:11px; color:var(--slate-400); line-height:1.6}
+
+  .main{flex:1; min-width:0; background:var(--slate-50); padding:16px; overflow:hidden}
+
+  /* ── 문서 편집 영역 공통 ────────────────────── */
+  .editwrap{height:100%; display:flex; flex-direction:column; min-height:0}
+  .editrow{display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+  .editrow .grow{flex:1; min-width:0}
+  .h3{font-size:18px; font-weight:700; color:var(--slate-800); margin:0}
+  .dates{font-size:15px; color:#0000ff; white-space:nowrap}
+  .btn{display:inline-flex; align-items:center; gap:6px; font-size:14px; font-weight:500;
+       border-radius:8px; padding:8px 16px; border:1px solid transparent; white-space:nowrap}
+  .btn-primary{background:var(--indigo-600); color:#fff}
+  .btn-violet{background:var(--violet-600); color:#fff}
+  .btn-red{background:var(--red-500); color:#fff}
+  .btn-ghost{background:#fff; border-color:var(--slate-300); color:var(--slate-700)}
+
+  .card{background:#fff; border:1px solid var(--slate-200); border-radius:12px; box-shadow:0 1px 2px rgba(15,23,42,.05);
+        flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden}
+  .card-head{flex:0 0 auto; border-bottom:1px solid var(--slate-200); padding:16px 32px}
+  .card-body{flex:1; min-height:0; overflow:hidden; padding:20px 32px}
+
+  .titlelabel{font-size:14px; font-weight:500; color:var(--slate-700); white-space:nowrap}
+  .titleinput{border:1px solid var(--slate-300); border-radius:8px; font-size:18px; font-weight:600;
+              color:var(--slate-800); padding:12px; width:100%}
+  .titleinput.inline{border-color:transparent; background:transparent; padding:6px 8px; margin-left:-8px}
+  .titleinput.inline:hover{background:var(--slate-50)}
+  .titleinput.inline:focus{outline:none; border-color:var(--indigo-500); background:#fff;
+              box-shadow:0 0 0 3px rgba(99,102,241,.18)}
+  .titleinput::placeholder{color:var(--slate-400)}
+
+  /* ── 통합 행(시안 A) ────────────────────────── */
+  .merged{display:flex; align-items:center; gap:14px; padding:8px 16px;
+          border-bottom:1px solid var(--slate-200); background:#fff}
+  .typebadge{display:inline-flex; align-items:center; gap:6px; flex:0 0 auto;
+             font-size:12px; font-weight:700; color:var(--indigo-700); background:var(--indigo-50);
+             border:1px solid var(--indigo-200); border-radius:999px; padding:3px 10px}
+  .typebadge.plain{background:var(--slate-100); color:var(--slate-600); border-color:var(--slate-200)}
+  .mini-sel{font-size:13px; color:var(--slate-700); border:1px solid var(--slate-300); border-radius:8px;
+            padding:6px 10px; background:#fff; display:inline-flex; align-items:center; gap:6px}
+
+  /* ── 에디터 ────────────────────────────────── */
+  .toolbar{display:flex; align-items:center; gap:16px; padding:10px 0 14px; color:var(--slate-600)}
+  .tool{border:1px solid var(--slate-300); border-radius:6px; width:26px; height:24px; display:inline-flex;
+        align-items:center; justify-content:center; font-size:12px}
+  .sep{width:1px; height:20px; background:var(--slate-200)}
+  .editor{border:1px solid var(--slate-200); border-radius:8px; padding:14px 16px; color:var(--slate-400); font-size:13px}
+  .ph{color:var(--slate-400)}
+  .toolbar+.editor{border-top-left-radius:0; border-top-right-radius:0}
+
+  /* ── 주석(높이 배지) ───────────────────────── */
+  .anno{position:absolute; right:10px; font-size:11px; font-weight:700; border-radius:6px; padding:3px 8px;
+        display:inline-flex; align-items:center; gap:5px; box-shadow:0 2px 6px rgba(15,23,42,.12)}
+  .anno.keep{background:#fff; color:var(--slate-600); border:1px solid var(--slate-300)}
+  .anno.saved{background:var(--green-600); color:#fff}
+
+  /* ── 표/설명 블록 ──────────────────────────── */
+  .panel{background:#fff; border:1px solid var(--slate-200); border-radius:12px; padding:18px 20px}
+  .panel h3{margin:0 0 10px; font-size:14.5px; font-weight:700; color:var(--slate-800)}
+  table{width:100%; border-collapse:collapse; font-size:13px}
+  th,td{border:1px solid var(--slate-200); padding:8px 10px; text-align:left; vertical-align:top}
+  th{background:var(--slate-50); color:var(--slate-700); font-weight:600; white-space:nowrap}
+  td code{background:var(--slate-100); border-radius:4px; padding:1px 5px; font-size:12px;
+         font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--indigo-700)}
+  .k{color:var(--slate-800); font-weight:600}
+  .muted{color:var(--slate-500)}
+  .note{background:var(--amber-50); border:1px solid var(--amber-200); color:var(--amber-900);
+        border-radius:8px; padding:12px 14px; font-size:13px; margin-top:12px}
+  .note b{font-weight:700}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+  @media (max-width:900px){ .two{grid-template-columns:1fr} }
+  .legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--slate-600); margin:10px 0 14px}
+  .legend span{display:inline-flex; align-items:center; gap:6px}
+  .sw{width:11px; height:11px; border-radius:3px; display:inline-block}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="doc-head">
+    <h1>탭 편집 화면 — 헤더 1행 통합 시안</h1>
+    <p>각 탭 편집 화면의 <b>1번째 줄</b>(타입 문구 “TASK 수정” + 날짜 + 버튼)과 <b>2번째 줄</b>(제목 입력)을 한 줄로 통합해 본문 높이 확보</p>
+    <div class="chips">
+      <span class="chip primary">대상 7탭 · 기획서/보고서/BARN/참고/TASK/메모/트러블슈팅</span>
+      <span class="chip">작성 2026-12-03</span>
+      <span class="chip">DevManager Pro (React + Vite + Tailwind CDN)</span>
+      <span class="chip">현행 소스: components/TabViews.tsx · components/FreeDocView.tsx</span>
+    </div>
+  </div>
+
+  <!-- ══════════ 1. BEFORE / AFTER ══════════ -->
+  <section>
+    <h2><span class="num">1</span>TASK 탭 · Before / After 비교</h2>
+    <p class="sub">2행을 1행으로 접고, “TASK 수정” 같은 문구는 타입 배지로 축약합니다. 본문 카드가 화면 상단부터 바로 시작합니다.</p>
+
+    <div class="legend">
+      <span><i class="sw" style="background:#94a3b8"></i> 제거되는 영역 (1행 44px + 카드 헤더 89px = 133px)</span>
+      <span><i class="sw" style="background:#16a34a"></i> 통합 후 남는 영역 (59px)</span>
+      <span><i class="sw" style="background:#4f46e5"></i> 신규 타입 배지</span>
+    </div>
+
+    <div class="compare">
+      <div class="col">
+        <div class="tag"><i class="dot"></i>BEFORE — 현재 (2행)</div>
+        <div class="framebox" id="fb"></div>
+      </div>
+      <div class="col">
+        <div class="tag after"><i class="dot"></i>AFTER — 시안 A (1행 통합)</div>
+        <div class="framebox" id="fa"></div>
+      </div>
+    </div>
+
+    <div class="note">
+      <b>높이 계산</b> — Before: 1행(<code>h3</code> 28px + <code>mb-4</code> 16px) 44px + 카드 헤더(<code>pt-5</code> 20 + 입력 52 + <code>pb-4</code> 16 + 구분선 1) 89px = <b>133px</b>.
+      After: 통합 행(<code>py-2</code> 8 + 입력 40 + <code>py-2</code> 8 + 구분선 1) = <b>59px</b>(실측). → <b>약 74px 확보</b>, 본문 최소 높이에 <b>+72px</b> 반영.
+    </div>
+  </section>
+
+  <!-- ══════════ 2. 다른 탭 ══════════ -->
+  <section>
+    <h2><span class="num">2</span>다른 탭 적용 예시 · 추가 필드가 있는 경우</h2>
+    <p class="sub">보고서(유형), 트러블슈팅(심각도·상태)처럼 제목 옆에 다른 필드가 붙는 탭은 같은 1행에 컴팩트 select로 배치합니다.</p>
+    <div class="compare">
+      <div class="col">
+        <div class="tag"><i class="dot"></i>단순 필드 — 기획서 · 참고 · 메모 · BARN · TASK</div>
+        <div class="framebox" id="fs1"></div>
+      </div>
+      <div class="col" style="display:flex;flex-direction:column;gap:18px">
+        <div>
+          <div class="tag after"><i class="dot"></i>추가 필드 1개 — 보고서 (유형)</div>
+          <div class="framebox" id="fs2"></div>
+        </div>
+        <div>
+          <div class="tag after"><i class="dot"></i>추가 필드 2개 — 트러블슈팅 (심각도 · 상태)</div>
+          <div class="framebox" id="fs3"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 3. 배지 스타일 ══════════ -->
+  <section>
+    <h2><span class="num">3</span>타입 표기 방식 — A안 / B안</h2>
+    <p class="sub">1행에 남길 타입 문구만 바꿔도 선택할 수 있습니다. 기능 차이는 없습니다.</p>
+    <div class="two">
+      <div class="panel">
+        <h3>A안 (권장) — 타입 배지</h3>
+        <div class="merged" style="border:1px solid var(--slate-200); border-radius:10px; margin-bottom:12px">
+          <span class="typebadge">TASK</span>
+          <span style="font-size:18px; font-weight:600; color:var(--slate-800); flex:1; min-width:0">다국어 체크</span>
+          <span class="dates">저장 전</span>
+          <span class="btn btn-violet">저장</span>
+        </div>
+        <div class="muted" style="font-size:13px">
+          색 배지로 탭 종류를 한눈에 구분. 화면 좌측 탭 목록의 아이콘과 짝이 잘 맞습니다.
+          <br>“TASK 수정 / 새 TASK 작성” 문구 → <b>TASK</b> 한 단어로 축약.
+        </div>
+      </div>
+      <div class="panel">
+        <h3>B안 — 일반 라벨</h3>
+        <div class="merged" style="border:1px solid var(--slate-200); border-radius:10px; margin-bottom:12px">
+          <span class="typebadge plain">TASK</span>
+          <span style="font-size:18px; font-weight:600; color:var(--slate-800); flex:1; min-width:0">다국어 체크</span>
+          <span class="dates">저장 전</span>
+          <span class="btn btn-violet">저장</span>
+        </div>
+        <div class="muted" style="font-size:13px">
+          색 없이 회색 라벨로만 구분. 화면 톤이 조용해지지만 탭 종류 구분력은 낮습니다.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 4. 대응표 ══════════ -->
+  <section>
+    <h2><span class="num">4</span>탭별 적용 범위 · 코드 위치</h2>
+    <p class="sub">7개 편집 화면 모두 <code>data-fixed-title</code> 블록을 통합 행으로 바꾸는 동일한 패턴입니다.</p>
+    <div class="panel">
+      <table>
+        <thead>
+          <tr><th>탭</th><th>컴포넌트</th><th>현재 1행 문구</th><th>통합 행으로 추가될 필드</th><th>본문 최소높이 보정</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="k">TASK</td><td><code>FreeDocView.tsx</code></td><td>새 TASK 작성 / TASK 수정</td><td>—</td><td><code>min-h-[476px]</code> → <b>548px</b></td></tr>
+          <tr><td class="k">기획서</td><td><code>TabViews.tsx</code> <code>PlanningView</code></td><td>새 기획서 작성 / 기획서 수정</td><td>—</td><td>분할 에디터 <code>clamp(360px,65vh,880px)</code> → <b>+72px</b></td></tr>
+          <tr><td class="k">보고서</td><td><code>TabViews.tsx</code> <code>ReportView</code></td><td>새 보고서 작성 / 보고서 수정</td><td><b>유형</b> select</td><td>분할 에디터 <code>+72px</code></td></tr>
+          <tr><td class="k">BARN</td><td><code>TabViews.tsx</code> <code>PromptView</code></td><td>BARN 수정</td><td>—</td><td>프롬프트·응답 각 <code>350px</code> → <b>422px</b></td></tr>
+          <tr><td class="k">참고</td><td><code>TabViews.tsx</code> <code>MemoView</code></td><td>새 참고 작성 / 참고 수정</td><td>—</td><td><code>minHeightPx 476</code> → <b>548px</b></td></tr>
+          <tr><td class="k">메모</td><td><code>TabViews.tsx</code> <code>NoteView</code></td><td>새 메모 작성 / 메모 수정</td><td>—</td><td><code>minHeightPx 448</code> → <b>520px</b></td></tr>
+          <tr><td class="k">트러블슈팅</td><td><code>TabViews.tsx</code> <code>IssueView</code></td><td>새 트러블슈팅 작성 / 트러블슈팅 수정</td><td><b>심각도</b> · <b>상태</b> select</td><td><code>minHeightPx 420</code> → <b>492px</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ══════════ 5. 제약 ══════════ -->
+  <section>
+    <h2><span class="num">5</span>구현 시 지켜야 할 제약</h2>
+    <div class="two">
+      <div class="panel">
+        <h3>반드시 유지할 것</h3>
+        <table>
+          <tbody>
+            <tr><th>E2E 셀렉터</th><td><code>[data-fixed-title] input:not([type="file"])</code> — 통합 행에도 <code>data-fixed-title</code> 속성을 남겨야 <code>scripts/new-document-flow.browser.js</code>가 그대로 동작합니다.</td></tr>
+            <tr><th>입력 순서</th><td><code>[data-edit-scope] input:not([type="file"])first()</code> 기준 → 제목 입력은 여전히 편집 영역의 첫 input이어야 합니다.</td></tr>
+            <tr><th>제목 제안 줄</th><td><code>TitleSuggestionBar</code>는 통합 행 바로 아래에 이어 붙입니다(저장 시에만 노출, 기본 높이 영향 없음).</td></tr>
+            <tr><th>본문 스크롤</th><td><code>data-body-scroll</code>(<code>flex-1 overflow-y-auto</code>) 구조는 그대로 두고, 카드 상단 <code>data-fixed-title</code>만 통합 행으로 교체합니다.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h3>가장 중요: 헤더만 줄이면 본문이 안 커집니다</h3>
+        <div class="muted" style="font-size:13px; margin-bottom:12px">
+          카드에서 <code>shrink-0</code> 헤더가 줄어도 스크롤 컨테이너는 자동으로 그만큼 커지지만,
+          본문 에디터는 <b>고정 min-height</b>를 갖고 있어 빈 여백으로만 남습니다.
+          실제로 에디터 박스가 커지려면 <b>회수한 높이만큼 min-height를 함께 늘려야</b> 합니다.
+        </div>
+        <table>
+          <tbody>
+            <tr><th>근거</th><td>기존 문서 <code>docs/20261124-DETAIL_TITLE_LABEL_INLINE_PLAN.md</code> §2.6 — 동일한 이유로 28px를 min-height에 더한 선례가 있습니다.</td></tr>
+            <tr><th>예상 효과</th><td>TASK 기준 본문 편집 영역 <b>+72px</b> (약 2.5줄) 실사용 가능 공간 확보</td></tr>
+            <tr><th>리스크</th><td class="muted">긴 문서에서 스크롤이 늘어날 수 있어, 각 탭의 스크롤 컨테이너 동작을 함께 확인</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ── 아이콘 ─────────────────────────────────── */
+const I = {
+  chevL:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>`,
+  arrL:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
+  arrR:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`,
+  search:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+  save:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>`,
+  trash:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
+  book:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+  file:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+  msg:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+  note:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+  scroll:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2h4"/></svg>`,
+  clip:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>`,
+  alert:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+  img:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
+};
+
+/* ── 사이드바 ───────────────────────────────── */
+function sidebar(active){
+  const items = [
+    ['기획서', I.book], ['보고서', I.file], ['BARN', I.msg], ['참고', I.note],
+    ['TASK', I.scroll], ['메모', I.clip], ['트러블슈팅', I.alert], ['스크린샷', I.img],
+  ];
+  return `
+  <aside class="side">
+    <header>
+      <div class="navs">
+        <span class="iconbtn">${I.arrL}</span><span class="iconbtn">${I.arrR}</span>
+      </div>
+      <h1>mapbox <span class="vbadge">v1.0.0</span></h1>
+      <p class="plat">Hybrid Development</p>
+    </header>
+    <div class="searchbox">${I.search}<span>통합 검색</span><kbd>Ctrl+K</kbd></div>
+    <nav class="navlist">
+      ${items.map(([label, icon]) => `
+        <div class="navitem ${label===active?'active':''}">
+          <span class="ic">${icon}</span><span class="bar"></span><span>${label}</span>
+        </div>`).join('')}
+    </nav>
+    <div class="sidefoot">DevManager Pro.<br/>© 2026 Liveonsoft</div>
+  </aside>`;
+}
+
+/* ── 툴바/본문 ──────────────────────────────── */
+function editorBody(note){
+  return `
+  <div class="toolbar">
+    <span class="tool"><b>B</b></span><span class="tool"><i>I</i></span><span class="tool">S</span>
+    <span class="sep"></span><span class="tool">H₂</span><span class="sep"></span>
+    <span class="tool">≡</span><span class="tool">≡</span><span class="sep"></span>
+    <span class="tool">🖼</span>
+  </div>
+  <div class="editor" style="height:${note}px">${'내용을 입력하세요. 이미지는 끌어넣기 또는 드래그 앤 드롭으로 업로드 할 수 있습니다.'}</div>`;
+}
+
+/* ── 프레임 빌더 ───────────────────────────── */
+function frame(mode, opt){
+  const o = Object.assign({type:'TASK', title:'다국어 체크', dates:'저장 전', extra:'', save:'violet', note:470}, opt||{});
+  const active = o.type;
+  const badge = `<span class="typebadge">${o.type}</span>`;
+  const back = `<span class="iconbtn">${I.chevL}</span><span class="iconbtn">${I.arrL}</span>`;
+  const saveCls = o.save === 'violet' ? 'btn-violet' : 'btn-primary';
+  const saveBtn = `<span class="btn ${saveCls}">${I.save} 저장</span>`;
+  const delBtn = `<span class="btn btn-red">${I.trash} 삭제</span>`;
+
+  let main;
+  if (mode === 'before') {
+    main = `
+      <div class="editwrap">
+        <div class="editrow" style="margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:16px">
+            ${back}<span class="h3">${o.type} 수정</span><span class="dates">${o.dates}</span>
+          </div>
+          <div style="display:flex;gap:8px">${saveBtn}${delBtn}</div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span class="titlelabel">제목</span>
+              <span class="titleinput">${o.title}</span>
+            </div>
+            ${o.extra}
+          </div>
+          <div class="card-body">${editorBody(o.note)}</div>
+        </div>
+      </div>`;
+  } else {
+    main = `
+      <div class="editwrap">
+        <div class="card">
+          <div class="merged" data-fixed-title>
+            ${back}${badge}
+            <span class="titleinput inline" style="flex:1;min-width:0">${o.title}</span>
+            ${o.extra}
+            <span class="dates">${o.dates}</span>
+            ${saveBtn}${delBtn}
+          </div>
+          <div class="card-body">${editorBody(o.note)}</div>
+        </div>
+      </div>`;
+  }
+  return `<div class="inner">${sidebar(active)}<main class="main">${main}</main></div>`;
+}
+
+function mount(id, mode, opt){
+  const box = document.getElementById(id);
+  const scale = box.parentElement.clientWidth / 1600;
+  const s = Math.min(scale, 0.72);
+  box.innerHTML = `<div class="scale" style="transform:scale(${s})">${frame(mode, opt)}</div>`;
+  box.style.height = (900 * s) + 'px';
+}
+
+/* BEFORE: TASK */
+mount('fb', 'before', {type:'TASK', title:'다국어 체크', dates:'저장 전', note:470,
+  save:'violet'});
+
+/* AFTER: TASK */
+mount('fa', 'after', {type:'TASK', title:'다국어 체크', dates:'저장 전', note:542, save:'violet'});
+
+/* 기획서·참고 계열 (필드 없음) */
+mount('fs1', 'after', {type:'기획서', title:'2026 Q3 로드맵', dates:'작성 2026.11.02 09:14 · 수정 2026.12.01 18:22',
+  note:520, save:'primary'});
+
+/* 보고서·트러블슈팅 (추가 필드) */
+const typeSel = `<span class="mini-sel">유형 · 코드 분석 ▾</span>`;
+const sevSel  = `<span class="mini-sel">심각도 · Medium ▾</span><span class="mini-sel">상태 · Open ▾</span>`;
+mount('fs2', 'after', {type:'보고서', title:'결제 모듈 성능 분석', dates:'작성 2026.12.02 11:05', note:520,
+  save:'primary', extra:typeSel});
+mount('fs3', 'after', {type:'트러블슈팅', title:'결제 승인 타임아웃', dates:'작성 2026.12.03 08:40', note:492,
+  save:'primary', extra:sevSel});
+</script>
+</body>
+</html>

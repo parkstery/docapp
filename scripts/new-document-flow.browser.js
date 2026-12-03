@@ -157,11 +157,13 @@ export const AuthProvider = ({ children }) => {
       }, 5000, 'tab ' + label);
       await new Promise((r) => setTimeout(r, 400));
     };
-    const expectHeading = async (text) => {
+    // 헤더 1행 통합 이후: 배지(탭 종류 h3) + 날짜 상태(작성 전/후)를 함께 확인한다.
+    const expectHeader = async (badge, state) => {
       await until(async () => {
-        const t = await scope().locator('h3').first().textContent().catch(() => null);
-        return t && t.indexOf(text) >= 0 ? true : null;
-      }, 8000, 'heading ' + text);
+        const b = await scope().locator('h3').first().textContent().catch(() => null);
+        const d = await scope().locator('[data-doc-dates]').first().textContent().catch(() => null);
+        return b && b.indexOf(badge) >= 0 && d && d.indexOf(state) >= 0 ? true : null;
+      }, 8000, 'header ' + badge + '/' + state);
     };
     // Best-effort return to the list view so one case failure cannot hang later cases.
     const recoverToList = async () => {
@@ -189,13 +191,14 @@ export const AuthProvider = ({ children }) => {
       }
     };
 
+    // badge: 헤더 1행의 탭 종류 배지 / draftState·savedState: 날짜 표기('저장 전' / '작성 …')
     const kinds = [
-      { key: 'planning', col: 'planning', tab: '기획서', createBtn: '작성하기', draftH: '새 기획서 작성', savedH: '기획서 수정', editor: 'textarea', title: 'SUPERVISOR inline planning', body: 'inline planning body marker 4821', checkRank: true, rankSeed: 5 },
-      { key: 'reports', col: 'reports', tab: '보고서', createBtn: '작성하기', draftH: '새 보고서 작성', savedH: '보고서 수정', editor: 'textarea', title: 'SUPERVISOR inline report', body: 'inline report body marker 4822', select: { index: 0, value: 'Final' } },
-      { key: 'memos', col: 'memos', tab: '참고', createBtn: '작성하기', draftH: '새 참고 작성', savedH: '참고 수정', editor: 'tip', title: 'SUPERVISOR inline memo', body: 'inline memo body marker 4823' },
-      { key: 'free', col: 'freeDocs', tab: 'TASK', createBtn: '작성하기', draftH: '새 TASK 작성', savedH: 'TASK 수정', editor: 'tip', title: 'SUPERVISOR inline task', body: 'inline task body marker 4824', checkEmptyBody: true },
-      { key: 'notes', col: 'notes', tab: '메모', createBtn: '메모 추가', draftH: '새 메모 작성', savedH: '메모 수정', editor: 'tip', title: 'SUPERVISOR inline note', body: 'inline note body marker 4825' },
-      { key: 'issues', col: 'issues', tab: '트러블슈팅', createBtn: '이슈 등록', draftH: '새 트러블슈팅 작성', savedH: '트러블슈팅 수정', editor: 'tip2', title: 'SUPERVISOR inline issue', body: 'inline issue body marker 4826', selects: [{ index: 0, value: 'High' }, { index: 1, value: 'InProgress' }] },
+      { key: 'planning', col: 'planning', tab: '기획서', createBtn: '작성하기', badge: '기획서', draftState: '저장 전', savedState: '작성', editor: 'textarea', title: 'SUPERVISOR inline planning', body: 'inline planning body marker 4821', checkRank: true, rankSeed: 5 },
+      { key: 'reports', col: 'reports', tab: '보고서', createBtn: '작성하기', badge: '보고서', draftState: '저장 전', savedState: '작성', editor: 'textarea', title: 'SUPERVISOR inline report', body: 'inline report body marker 4822', select: { index: 0, value: 'Final' } },
+      { key: 'memos', col: 'memos', tab: '참고', createBtn: '작성하기', badge: '참고', draftState: '저장 전', savedState: '작성', editor: 'tip', title: 'SUPERVISOR inline memo', body: 'inline memo body marker 4823' },
+      { key: 'free', col: 'freeDocs', tab: 'TASK', createBtn: '작성하기', badge: 'TASK', draftState: '저장 전', savedState: '작성', editor: 'tip', title: 'SUPERVISOR inline task', body: 'inline task body marker 4824', checkEmptyBody: true },
+      { key: 'notes', col: 'notes', tab: '메모', createBtn: '메모 추가', badge: '메모', draftState: '저장 전', savedState: '작성', editor: 'tip', title: 'SUPERVISOR inline note', body: 'inline note body marker 4825' },
+      { key: 'issues', col: 'issues', tab: '트러블슈팅', createBtn: '이슈 등록', badge: '트러블슈팅', draftState: '저장 전', savedState: '작성', editor: 'tip2', title: 'SUPERVISOR inline issue', body: 'inline issue body marker 4826', selects: [{ index: 0, value: 'High' }, { index: 1, value: 'InProgress' }] },
     ];
 
     for (const k of kinds) {
@@ -207,7 +210,7 @@ export const AuthProvider = ({ children }) => {
         // Create opens inline draft editor, no modal, no write, no delete button.
         await page.getByRole('button', { name: k.createBtn }).first().click();
         await until(async () => ((await scope().count()) === 1 ? true : null), 8000, k.key + ' scope');
-        await expectHeading(k.draftH);
+        await expectHeader(k.badge, k.draftState);
         if ((await overlayCount()) !== 0) throw new Error('unexpected overlay/modal on create');
         if ((await markWrites()) !== beforeW) throw new Error('write happened before Save');
         if ((await page.getByRole('button', { name: '삭제', exact: true }).count()) !== 0) throw new Error('delete visible for draft');
@@ -217,7 +220,7 @@ export const AuthProvider = ({ children }) => {
         await until(() => (dialogs.length > dlgBefore ? true : null), 8000, k.key + ' blank-title dialog');
         if (lastDialog().indexOf('제목을 입력하세요') < 0) throw new Error('unexpected dialog: ' + lastDialog());
         if ((await markWrites()) !== beforeW) throw new Error('write on blank title');
-        await expectHeading(k.draftH);
+        await expectHeader(k.badge, k.draftState);
         // TASK body validation with title only.
         await titleInput().fill(k.title);
         if (k.checkEmptyBody) {
@@ -240,7 +243,7 @@ export const AuthProvider = ({ children }) => {
         if (k.selects) for (const s of k.selects) await scope().locator('select').nth(s.index).selectOption(s.value);
         await new Promise((r) => setTimeout(r, 400));
         await saveBtn().click();
-        await expectHeading(k.savedH);
+        await expectHeader(k.badge, k.savedState);
         await until(async () => ((await markWrites()) === beforeW + 1 ? true : null), 8000, k.key + ' first write');
         if ((await storeSize(k.col)) !== sizeBefore + 1) throw new Error('store size mismatch after save');
         if ((await page.getByRole('button', { name: '삭제', exact: true }).count()) === 0) throw new Error('delete missing after save');
@@ -270,7 +273,7 @@ export const AuthProvider = ({ children }) => {
         await until(async () => ((await scope().count()) === 0 ? true : null), 8000, k.key + ' back to list');
         await page.getByText(k.title + ' v2', { exact: true }).first().click();
         await until(async () => ((await scope().count()) === 1 ? true : null), 8000, k.key + ' reopen');
-        await expectHeading(k.savedH);
+        await expectHeader(k.badge, k.savedState);
         const tVal = await titleInput().inputValue();
         if (tVal !== k.title + ' v2') throw new Error('title not preserved: ' + tVal);
         if (k.editor === 'textarea') {
@@ -363,7 +366,7 @@ export const AuthProvider = ({ children }) => {
       await saveBtn().click();
       await until(() => (dialogs.length > d0 ? true : null), 8000, 'failsave dialog');
       if (lastDialog().indexOf('저장에 실패') < 0) throw new Error('unexpected dialog: ' + lastDialog());
-      await expectHeading('새 메모 작성');
+      await expectHeader('메모', '저장 전');
       const tVal = await titleInput().inputValue();
       if (tVal !== 'SUPERVISOR failed save') throw new Error('draft title lost after failure');
       const bTxt = await scope().locator('[contenteditable="true"]').first().innerText();
@@ -549,10 +552,10 @@ export const AuthProvider = ({ children }) => {
           await openTabR(k.tab);
           await page.getByText(k.title + ' v2').locator('visible=true').first().click();
           await until(async () => ((await scope().count()) === 1 ? true : null), 8000, 'scroll saved open ' + k.key);
-          await expectHeading(k.savedH);
+          await expectHeader(k.badge, k.savedState);
           await fillLongBody(k, k.key + '-' + vpTag + '-saved');
           await saveBtn().click();
-          await expectHeading(k.savedH);
+          await expectHeader(k.badge, k.savedState);
           await until(async () => ((await saveBtn().isEnabled().catch(() => false)) ? true : null), 8000, 'scroll saved enabled ' + k.key);
           await settleEdit();
           await assertScrollLayout('scroll-' + k.key + '-' + vpTag + '-saved', k);

@@ -48,7 +48,8 @@ export interface MarkdownSplitEditorProps {
   notice?: string;
 }
 
-const PANE_HEIGHT = 'h-[clamp(360px,65vh,880px)]';
+// 헤더 1행 통합으로 회수한 72px를 본문 편집창 높이에 반영한다.
+const PANE_HEIGHT = 'h-[clamp(360px,calc(65vh+72px),880px)]';
 
 const MODES: { id: ViewMode; label: string; title: string; icon: React.ReactNode }[] = [
   { id: 'doc', label: '문서', title: '보이는 그대로 편집 (표 칸을 눌러 바로 수정)', icon: <FileText size={14} /> },

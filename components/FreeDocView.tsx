@@ -15,7 +15,6 @@ import {
   Loader2,
   Plus,
   Redo2,
-  Save,
   Strikethrough,
   Trash2,
   Undo2,
@@ -34,8 +33,7 @@ import { downloadAttachment, openAttachment } from '../utils/attachmentOpen';
 import { freeDocEditSnapshot } from '../utils/editSnapshots';
 import { sortTabListItems, withListSortRankForCreate } from '../utils/listRowOrder';
 import { parseHtmlInert } from '../utils/htmlText';
-import { BackToListButton } from './BackToListButton';
-import { DocDates } from './DocDates';
+import { DocMergeHeader } from './DocMergeHeader';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
@@ -139,7 +137,7 @@ const RichFreeEditor: React.FC<RichFreeEditorProps> = ({
     () => ({
       attributes: {
         class:
-          'tiptap focus:outline-none min-h-[476px] px-4 py-3 text-sm text-slate-800 prose prose-sm max-w-none [&_p]:my-2 [&_ul]:my-2 [&_ol]:my-2 [&_li]:my-0.5 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:mt-4 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-3',
+          'tiptap focus:outline-none min-h-[548px] px-4 py-3 text-sm text-slate-800 prose prose-sm max-w-none [&_p]:my-2 [&_ul]:my-2 [&_ol]:my-2 [&_li]:my-0.5 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:mt-4 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-3',
       },
       handleDrop(_view: unknown, event: DragEvent, _slice: unknown, moved: boolean) {
         if (moved) return false;
@@ -208,7 +206,7 @@ const RichFreeEditor: React.FC<RichFreeEditorProps> = ({
 
   if (!editor) {
     return (
-      <div className="flex items-center justify-center min-h-[476px] border rounded-lg bg-slate-50 text-slate-500 text-sm gap-2">
+      <div className="flex items-center justify-center min-h-[548px] border rounded-lg bg-slate-50 text-slate-500 text-sm gap-2">
         <Loader2 className="animate-spin" size={18} /> 에디터 로딩…
       </div>
     );
@@ -610,53 +608,31 @@ export const FreeDocView: React.FC<ViewProps> = ({ appId }) => {
           </div>
         )}
         <div className="h-full flex flex-col min-h-0" data-edit-scope="">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 shrink-0">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
-              <BackToListButton onClick={freeUnsaved.requestExit} />
-              <h3 className="font-bold text-lg text-slate-800">{isNewDraft ? '새 TASK 작성' : 'TASK 수정'}</h3>
-              <DocDates createdAt={editForm.createdAt} updatedAt={editForm.updatedAt} isNew={isNewDraft} />
-              {uploading && (
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col min-h-0">
+          <DocMergeHeader
+            badge="TASK"
+            titleId={`task-title-${editForm.id}`}
+            title={editForm.title || ''}
+            onTitleChange={(title) => setEditForm({ ...editForm, title })}
+            titleRef={titleSuggest.inputRef}
+            titlePlaceholder="제목"
+            focusRingClass="focus:ring-violet-500/20 focus:border-violet-500"
+            createdAt={editForm.createdAt}
+            updatedAt={editForm.updatedAt}
+            isNew={isNewDraft}
+            onBack={freeUnsaved.requestExit}
+            onSave={handleEditSave}
+            saveDisabled={uploading || uploadingAttachment || saving}
+            saveTone="violet"
+            onDelete={isNewDraft ? undefined : () => deleteDoc(editForm.id!)}
+            status={
+              uploading ? (
                 <span className="text-xs text-slate-500 flex items-center gap-1">
                   <Loader2 className="animate-spin" size={14} /> 이미지 업로드 중…
                 </span>
-              )}
-            </div>
-            <div className="flex gap-2 flex-wrap">
-              <button
-                type="button"
-                data-edit-save=""
-                onClick={handleEditSave}
-                disabled={uploading || uploadingAttachment || saving}
-                className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-sm flex items-center gap-1 font-medium transition-colors disabled:opacity-50"
-              >
-                <Save size={14} /> 저장
-              </button>
-              {!isNewDraft && (
-              <button
-                type="button"
-                onClick={() => deleteDoc(editForm.id!)}
-                className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm flex items-center gap-1 font-medium transition-colors"
-              >
-                <Trash2 size={14} /> 삭제
-              </button>
-              )}
-            </div>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col min-h-0">
-          <div data-fixed-title className="shrink-0 px-4 sm:px-8 pt-4 sm:pt-5 pb-4 border-b border-slate-200">
-            <div>
-              <div className="flex items-center gap-3">
-                <label htmlFor={`task-title-${editForm.id}`} className="shrink-0 text-sm font-medium text-slate-700">제목</label>
-                <input
-                  id={`task-title-${editForm.id}`}
-                  ref={titleSuggest.inputRef}
-                  className="min-w-0 flex-1 border rounded-lg p-3 text-lg font-semibold focus:ring-2 ring-violet-500 outline-none"
-                  placeholder="제목"
-                  value={editForm.title || ''}
-                  onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
-                />
-              </div>
+              ) : undefined
+            }
+            suggestion={
               <TitleSuggestionBar
                 open={titleSuggest.open}
                 disabled={saving || uploading || uploadingAttachment}
@@ -666,8 +642,8 @@ export const FreeDocView: React.FC<ViewProps> = ({ appId }) => {
                   titleSuggest.reject();
                 }}
               />
-            </div>
-          </div>
+            }
+          />
           <div data-body-scroll className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-8 py-5">
             <div className="space-y-6 mt-4">
               <div>

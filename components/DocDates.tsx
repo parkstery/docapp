@@ -14,7 +14,7 @@ export const DocDates: React.FC<{ createdAt?: number; updatedAt?: number; isNew?
   updatedAt,
   isNew,
 }) => (
-  <span className="text-[15px] text-[#0000ff] whitespace-nowrap">
+  <span data-doc-dates className="text-[15px] text-[#0000ff] whitespace-nowrap">
     {isNew ? (
       '저장 전'
     ) : (
