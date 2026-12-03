@@ -14,7 +14,7 @@ import {
 } from 'firebase/firestore';
 import { getStorage, ref, listAll, deleteObject, type StorageReference } from 'firebase/storage';
 import { getAuth } from 'firebase/auth';
-import { AppProject, PlanningDoc, Report, PromptLog, Memo, FreeDoc, Issue, Screenshot, Note } from '../types';
+import { AppProject, PlanningDoc, Report, PromptLog, Memo, FreeDoc, Issue, Screenshot, Note, MdDoc } from '../types';
 import { devLog } from '../utils/devLog';
 import { recencyMillis } from '../utils/itemRecency';
 import { sortTabListItems } from '../utils/listRowOrder';
@@ -111,7 +111,7 @@ const deleteDocument = async (colName: string, id: string) => {
 };
 
 /** 프로젝트(appId)에 딸린 문서가 저장되는 컬렉션 */
-const APP_CHILD_COLLECTIONS = ['planning', 'reports', 'prompts', 'memos', 'freeDocs', 'issues', 'screenshots', 'notes'];
+const APP_CHILD_COLLECTIONS = ['planning', 'reports', 'prompts', 'memos', 'freeDocs', 'issues', 'screenshots', 'notes', 'mdDocs'];
 
 const BATCH_LIMIT = 450;
 
@@ -131,7 +131,7 @@ const deleteRefsInBatches = async (refs: DocumentReference[]) => {
 };
 
 /**
- * 프로젝트 삭제: 하위 문서(8개 컬렉션) → Storage 파일(`{appId}/` 아래 전체) → 프로젝트 문서 순.
+ * 프로젝트 삭제: 하위 문서(9개 컬렉션) → Storage 파일(`{appId}/` 아래 전체) → 프로젝트 문서 순.
  * 중간에 실패하면 프로젝트 문서가 남으므로 다시 삭제하면 이어서 정리된다.
  */
 const deleteAppWithContents = async (id: string) => {
@@ -205,5 +205,10 @@ export const storage = {
     list: (appId: string) => getCollection<Note>('notes', appId),
     save: (item: Note) => saveDocument('notes', item),
     delete: (id: string) => deleteDocument('notes', id),
+  },
+  mdDocs: {
+    list: (appId: string) => getCollection<MdDoc>('mdDocs', appId),
+    save: (item: MdDoc) => saveDocument('mdDocs', item),
+    delete: (id: string) => deleteDocument('mdDocs', id),
   },
 };

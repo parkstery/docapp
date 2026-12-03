@@ -13,6 +13,7 @@ const KIND_LABEL: Record<DocumentKind, string> = {
   issues: '트러블슈팅',
   screenshots: '스크린샷',
   notes: '메모',
+  mdDocs: 'MD 문서',
 };
 
 const RESULTS_ID = 'project-search-results';

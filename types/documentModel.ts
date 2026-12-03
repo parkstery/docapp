@@ -7,6 +7,7 @@ import type {
   Issue,
   Screenshot,
   Note,
+  MdDoc,
   FileInfo,
 } from '../types';
 import { parseHtmlInert } from '../utils/htmlText';
@@ -20,7 +21,8 @@ export type DocumentKind =
   | 'freeDocs'
   | 'issues'
   | 'screenshots'
-  | 'notes';
+  | 'notes'
+  | 'mdDocs';
 
 export type BodyFormat = 'markdown' | 'html' | 'plain' | 'composite';
 
@@ -164,6 +166,20 @@ export function noteToView(doc: Note): DocumentView {
     kind: 'notes',
     title: doc.title,
     bodyFormat: 'plain',
+    bodyText: doc.content || '',
+    attachments: [],
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+  };
+}
+
+export function mdDocToView(doc: MdDoc): DocumentView {
+  return {
+    id: doc.id,
+    appId: doc.appId,
+    kind: 'mdDocs',
+    title: doc.title,
+    bodyFormat: 'markdown',
     bodyText: doc.content || '',
     attachments: [],
     createdAt: doc.createdAt,

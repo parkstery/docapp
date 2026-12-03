@@ -9,11 +9,12 @@ import {
   issueToView,
   screenshotToView,
   noteToView,
+  mdDocToView,
 } from '../types/documentModel';
 
 /** 프로젝트 단위로 모든 탭 문서를 불러와 DocumentView 로 통합한다. */
 export async function fetchAllDocumentViews(appId: string): Promise<DocumentView[]> {
-  const [planning, reports, prompts, memos, freeDocs, issues, screenshots, notes] = await Promise.all([
+  const [planning, reports, prompts, memos, freeDocs, issues, screenshots, notes, mdDocs] = await Promise.all([
     storage.planning.list(appId),
     storage.reports.list(appId),
     storage.prompts.list(appId),
@@ -22,6 +23,7 @@ export async function fetchAllDocumentViews(appId: string): Promise<DocumentView
     storage.issues.list(appId),
     storage.screenshots.list(appId),
     storage.notes.list(appId),
+    storage.mdDocs.list(appId),
   ]);
 
   return [
@@ -33,5 +35,6 @@ export async function fetchAllDocumentViews(appId: string): Promise<DocumentView
     ...issues.map(issueToView),
     ...screenshots.map(screenshotToView),
     ...notes.map(noteToView),
+    ...mdDocs.map(mdDocToView),
   ];
 }

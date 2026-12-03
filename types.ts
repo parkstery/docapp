@@ -89,5 +89,10 @@ export interface Note extends BaseItem {
   content: string;
 }
 
+/** MD 문서 탭 — 마크다운 원문을 그대로 저장하고 렌더링해 보여준다. Firestore `mdDocs` */
+export interface MdDoc extends BaseItem {
+  content: string;
+}
+
 // Union type for all sub-items
-export type AppItem = PlanningDoc | Report | PromptLog | Memo | FreeDoc | Issue | Screenshot | Note;
+export type AppItem = PlanningDoc | Report | PromptLog | Memo | FreeDoc | Issue | Screenshot | Note | MdDoc;

@@ -15,7 +15,7 @@ service cloud.firestore {
     // 이 앱(docapp)이 쓰는 최상위 컬렉션 — 허용 계정만
     match /{collection}/{id} {
       allow read, write: if isAllowedUser()
-        && collection in ['apps', 'planning', 'reports', 'prompts', 'memos', 'freeDocs', 'issues', 'screenshots', 'notes'];
+        && collection in ['apps', 'planning', 'reports', 'prompts', 'memos', 'freeDocs', 'issues', 'screenshots', 'notes', 'mdDocs'];
     }
   }
 }

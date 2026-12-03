@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, BookOpen, FileText, MessageSquare, StickyNote, ClipboardList, AlertTriangle, Image as ImageIcon, Loader2, ScrollText, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, FileText, MessageSquare, StickyNote, ClipboardList, AlertTriangle, Image as ImageIcon, Loader2, ScrollText, Search, FileCode } from 'lucide-react';
 import { storage } from '../services/storage';
 import { AppProject } from '../types';
 import { PlanningView, ReportView, PromptView, MemoView, NoteView, IssueView, ScreenshotView } from './TabViews';
 import { FreeDocView } from './FreeDocView';
+import { MdDocView } from './MdDocView';
 import ProjectSearchModal from './ProjectSearchModal';
 import { TabNavContext, useTabHistory, type TabHistoryEntry } from '../hooks/useTabHistory';
 
@@ -17,6 +18,7 @@ const tabs = [
   { id: 'notes', label: '메모', icon: ClipboardList },
   { id: 'issues', label: '트러블슈팅', icon: AlertTriangle },
   { id: 'screenshots', label: '스크린샷', icon: ImageIcon },
+  { id: 'mdDocs', label: 'MD 문서', icon: FileCode },
 ] as const;
 
 type Tab = (typeof tabs)[number]['id'];
@@ -263,6 +265,9 @@ const ProjectDetail: React.FC<{ id: string; initialEntry: TabHistoryEntry<Tab> }
             )}
             {activeTab === 'screenshots' && (
               <ScreenshotView appId={app.id} />
+            )}
+            {activeTab === 'mdDocs' && (
+              <MdDocView appId={app.id} />
             )}
           </div>
         </TabNavContext.Provider>
